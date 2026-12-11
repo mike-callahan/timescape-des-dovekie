@@ -1,0 +1,94 @@
+"""Command-line front end: fit both models and print comparison tables."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+
+from .cosmology import timescape_f_v0
+from .data import HubbleDiagram, load_chain_omega_m, load_dovekie, load_sn5yr_2024
+from .fit import FitResult, Likelihood, fit_model
+
+FRAMES = {"hd": "zHD (peculiar-velocity corrected)", "cmb": "zCMB (no peculiar-velocity correction)"}
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="timescape_fit",
+        description="Compare flat LCDM and timescape fits to public DES supernova distances.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    fit = sub.add_parser("fit", help="fit both models to one or both DES releases")
+    fit.add_argument("--dovekie", type=Path, help="DES-SN5YR checkout at the DES-Dovekie release")
+    fit.add_argument("--sn5yr-2024", type=Path, help="DES-SN5YR checkout at the 2024 release")
+    fit.add_argument(
+        "--zmin", type=float, nargs="+", default=[0.0, 0.033, 0.075, 0.1],
+        help="minimum redshift cuts to run (default: %(default)s)",
+    )
+    fit.add_argument(
+        "--frames", nargs="+", choices=sorted(FRAMES), default=["hd", "cmb"],
+        help="redshift used in the cosmological model (default: %(default)s)",
+    )
+
+    chain = sub.add_parser("chain", help="summarize Omega_m from DES cosmosis chain files")
+    chain.add_argument("files", type=Path, nargs="+")
+    return parser
+
+
+def _interval(r: FitResult) -> str:
+    return f"{r.omega_m:.3f} [{r.omega_m_lo:.3f}, {r.omega_m_hi:.3f}]"
+
+
+def _f_v0_interval(r: FitResult) -> str:
+    # f_v0 decreases as Omega_M increases, so the interval ends swap.
+    best, lo, hi = (timescape_f_v0(x) for x in (r.omega_m, r.omega_m_hi, r.omega_m_lo))
+    return f"{best:.3f} [{lo:.3f}, {hi:.3f}]"
+
+
+def _fit_table(hd: HubbleDiagram, frames: list[str], zmins: list[float]) -> None:
+    print(f"\n## {hd.name}: {len(hd)} supernovae")
+    print("Best fits with the Delta chi^2 = 1 range; dchi2 = timescape - LCDM; lnB > 0 favours timescape.\n")
+    header = (
+        f"{'redshift':8} {'z_min':>6} {'N':>5}  {'LCDM Omega_m':22} {'(mean +- sd)':14} {'chi2':>8}  "
+        f"{'timescape f_v0':22} {'Omega_M':>7} {'chi2':>8}  {'dchi2':>6} {'lnB':>6}"
+    )
+    print(header)
+    print("-" * len(header))
+    for frame in frames:
+        for zmin in zmins:
+            like = Likelihood(hd.select(hd.redshift(frame) > zmin), frame)
+            lcdm, ts = fit_model(like, "LCDM"), fit_model(like, "timescape")
+            print(
+                f"{frame:8} {zmin:6.3f} {len(like):5d}  {_interval(lcdm):22} "
+                f"{lcdm.omega_m_mean:.3f} +- {lcdm.omega_m_std:.3f}  {lcdm.chi2_min:8.2f}  "
+                f"{_f_v0_interval(ts):22} {ts.omega_m:7.3f} {ts.chi2_min:8.2f}  "
+                f"{ts.chi2_min - lcdm.chi2_min:6.2f} {ts.ln_evidence - lcdm.ln_evidence:6.2f}"
+            )
+    print("\nRedshift used in the model: " + "; ".join(f"{k} = {v}" for k, v in FRAMES.items() if k in frames))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "chain":
+        for path in args.files:
+            samples, weights = load_chain_omega_m(path)
+            mean = np.average(samples, weights=weights)
+            std = np.sqrt(np.average((samples - mean) ** 2, weights=weights))
+            print(f"{path.name}: Omega_m = {mean:.4f} +- {std:.4f} ({samples.size} samples)")
+        return 0
+
+    datasets = []
+    if args.sn5yr_2024:
+        datasets.append(load_sn5yr_2024(args.sn5yr_2024))
+    if args.dovekie:
+        datasets.append(load_dovekie(args.dovekie))
+    if not datasets:
+        parser.error("give --dovekie and/or --sn5yr-2024")
+    for hd in datasets:
+        _fit_table(hd, args.frames, args.zmin)
+    return 0

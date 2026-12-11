@@ -1,0 +1,147 @@
+"""Loaders for the public DES supernova Hubble diagrams and covariance matrices.
+
+Both releases come from https://github.com/des-science/DES-SN5YR:
+
+* DES-Dovekie (Popovic et al. 2025, arXiv:2511.07517): ``DES-Dovekie_HD.csv`` and
+  ``DES-Dovekie_Metadata.csv`` in SNANA format, plus ``STAT+SYS.npz``, which stores
+  the *inverse* of the total covariance as its upper triangle.
+* DES-SN5YR as released in 2024: ``DES-SN5YR_HD.csv`` plus ``STAT+SYS.txt.gz``,
+  which holds systematics only; statistical errors are ``MUERR_FINAL``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from numpy.typing import NDArray
+
+DISTANCES_DIR = "4_DISTANCES_COVMAT"
+
+
+@dataclass(frozen=True)
+class HubbleDiagram:
+    """Supernova distance moduli with their full covariance."""
+
+    name: str
+    z_hd: NDArray  # CMB frame, corrected for peculiar velocities
+    z_cmb: NDArray  # CMB frame, no peculiar-velocity correction
+    z_hel: NDArray  # heliocentric
+    mu: NDArray  # bias-corrected distance modulus (H0 = 70 convention)
+    cov: NDArray  # total statistical + systematic covariance of mu
+
+    def __len__(self) -> int:
+        return len(self.mu)
+
+    def redshift(self, frame: str) -> NDArray:
+        """Redshift used for the cosmological model: ``"hd"`` or ``"cmb"``."""
+        return {"hd": self.z_hd, "cmb": self.z_cmb}[frame]
+
+    def select(self, mask: NDArray) -> HubbleDiagram:
+        """Subset of supernovae; the covariance is cut before any inversion."""
+        idx = np.flatnonzero(mask)
+        return HubbleDiagram(
+            name=self.name,
+            z_hd=self.z_hd[idx],
+            z_cmb=self.z_cmb[idx],
+            z_hel=self.z_hel[idx],
+            mu=self.mu[idx],
+            cov=self.cov[np.ix_(idx, idx)],
+        )
+
+
+def _read_snana_table(path: Path) -> pd.DataFrame:
+    """Read an SNANA ``VARNAMES:``/``SN:`` table (whitespace separated)."""
+    table = pd.read_csv(path, sep=r"\s+", comment="#", dtype={"CID": str})
+    if table.columns[0] != "VARNAMES:":
+        raise ValueError(f"{path} is not an SNANA VARNAMES table")
+    return table.drop(columns="VARNAMES:")
+
+
+def _read_upper_triangle_npz(path: Path) -> NDArray:
+    """Rebuild a symmetric matrix stored as (size, upper-triangle values)."""
+    with np.load(path) as archive:
+        size = int(archive[archive.files[0]][0])
+        values = archive[archive.files[1]]
+    if values.size != size * (size + 1) // 2:
+        raise ValueError(f"{path}: {values.size} values do not fill a {size}x{size} triangle")
+    matrix = np.zeros((size, size))
+    matrix[np.triu_indices(size)] = values
+    return matrix + np.triu(matrix, 1).T
+
+
+def _read_square_text_matrix(path: Path) -> NDArray:
+    """Read a matrix stored as its size N followed by N*N values, one per line."""
+    values = pd.read_csv(path, header=None).iloc[:, 0].to_numpy(dtype=float)
+    size = int(values[0])
+    if values.size != size * size + 1:
+        raise ValueError(f"{path}: expected {size * size} values, found {values.size - 1}")
+    return values[1:].reshape(size, size)
+
+
+def load_dovekie(root: Path) -> HubbleDiagram:
+    """Load the DES-Dovekie release from a checkout of the DES-SN5YR repository."""
+    folder = root / DISTANCES_DIR
+    hd = _read_snana_table(folder / "DES-Dovekie_HD.csv")
+    meta = _read_snana_table(folder / "DES-Dovekie_Metadata.csv")
+    # The Hubble-diagram file is in covariance order; the metadata file is not,
+    # so zCMB is joined by supernova and survey ID and checked against MU.
+    merged = hd.merge(
+        meta[["CID", "IDSURVEY", "zCMB", "MU"]],
+        on=["CID", "IDSURVEY"],
+        how="left",
+        suffixes=("", "_meta"),
+        validate="one_to_one",
+    )
+    if merged["zCMB"].isna().any():
+        raise ValueError("some Hubble-diagram supernovae are missing from the metadata")
+    if not np.allclose(merged["MU"], merged["MU_meta"], atol=1e-3):
+        raise ValueError("MU differs between the Hubble-diagram and metadata files")
+    cov = np.linalg.inv(_read_upper_triangle_npz(folder / "STAT+SYS.npz"))
+    if cov.shape != (len(merged), len(merged)):
+        raise ValueError(f"covariance {cov.shape} does not match {len(merged)} supernovae")
+    return HubbleDiagram(
+        name="DES-Dovekie",
+        z_hd=merged["zHD"].to_numpy(dtype=float),
+        z_cmb=merged["zCMB"].to_numpy(dtype=float),
+        z_hel=merged["zHEL"].to_numpy(dtype=float),
+        mu=merged["MU"].to_numpy(dtype=float),
+        cov=cov,
+    )
+
+
+def load_chain_omega_m(path: Path) -> tuple[NDArray, NDArray]:
+    """Omega_m samples and weights from a DES cosmosis chain file.
+
+    The first line names the tab-separated columns. PolyChord chains carry a
+    ``weight`` column; nautilus chains carry ``log_weight``.
+    """
+    with path.open() as handle:
+        columns = handle.readline().lstrip("#").strip().split("\t")
+    table = np.loadtxt(path, comments="#", ndmin=2)
+    samples = table[:, columns.index("cosmological_parameters--omega_m")]
+    if "weight" in columns:
+        weights = table[:, columns.index("weight")]
+    else:
+        log_w = table[:, columns.index("log_weight")]
+        weights = np.exp(log_w - log_w.max())
+    return samples, weights
+
+
+def load_sn5yr_2024(root: Path) -> HubbleDiagram:
+    """Load the original 2024 DES-SN5YR release (commit e3493cb3 or earlier)."""
+    folder = root / DISTANCES_DIR
+    hd = pd.read_csv(folder / "DES-SN5YR_HD.csv", dtype={"CID": str})
+    cov_sys = _read_square_text_matrix(folder / "STAT+SYS.txt.gz")
+    if cov_sys.shape != (len(hd), len(hd)):
+        raise ValueError(f"covariance {cov_sys.shape} does not match {len(hd)} supernovae")
+    return HubbleDiagram(
+        name="DES-SN5YR (2024)",
+        z_hd=hd["zHD"].to_numpy(dtype=float),
+        z_cmb=hd["zCMB"].to_numpy(dtype=float),
+        z_hel=hd["zHEL"].to_numpy(dtype=float),
+        mu=hd["MU"].to_numpy(dtype=float),
+        cov=cov_sys + np.diag(hd["MUERR_FINAL"].to_numpy(dtype=float) ** 2),
+    )

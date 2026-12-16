@@ -69,7 +69,7 @@ def _fit_table(hd: HubbleDiagram, frames: list[str], zmins: list[float]) -> None
             like = Likelihood(hd.select(hd.redshift(frame) > zmin), frame)
             lcdm, ts = fit_model(like, "LCDM"), fit_model(like, "timescape")
             print(
-                f"{frame:8} {zmin:6.3f} {len(like):5d}  {_interval(lcdm):22} "
+                f"{frame:8} {zmin:>6g} {len(like):5d}  {_interval(lcdm):22} "
                 f"{lcdm.omega_m_mean:.3f} +- {lcdm.omega_m_std:.3f}  {lcdm.chi2_min:8.2f}  "
                 f"{_f_v0_interval(ts):22} {ts.omega_m:7.3f} {ts.chi2_min:8.2f}  "
                 f"{ts.chi2_min - lcdm.chi2_min:6.2f} {ts.ln_evidence - lcdm.ln_evidence:6.2f}"

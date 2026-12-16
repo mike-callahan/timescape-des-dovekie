@@ -1,12 +1,17 @@
-"""Loaders for the public DES supernova Hubble diagrams and covariance matrices.
+"""Loaders for public supernova Hubble diagrams and covariance matrices.
 
-Both releases come from https://github.com/des-science/DES-SN5YR:
+The DES releases come from https://github.com/des-science/DES-SN5YR:
 
 * DES-Dovekie (Popovic et al. 2025, arXiv:2511.07517): ``DES-Dovekie_HD.csv`` and
   ``DES-Dovekie_Metadata.csv`` in SNANA format, plus ``STAT+SYS.npz``, which stores
   the *inverse* of the total covariance as its upper triangle.
 * DES-SN5YR as released in 2024: ``DES-SN5YR_HD.csv`` plus ``STAT+SYS.txt.gz``,
   which holds systematics only; statistical errors are ``MUERR_FINAL``.
+
+Unite, the combined Pantheon+ and DES-SN5YR sample (Camilleri et al. 2026,
+arXiv:2609.05053), comes from https://github.com/RyanCamo/Unite: the SNANA-format
+``Unite_COSMO_HD.txt`` (with both zHD and zCMB) and the inverse total covariance
+``Unite_COSMO_covtot_inv_000.npz``, stored like DES-Dovekie's.
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ import pandas as pd
 from numpy.typing import NDArray
 
 DISTANCES_DIR = "4_DISTANCES_COVMAT"
+UNITE_DIR = "3_DATA_AND_LIKELIHOOD/unite_data"
 
 
 @dataclass(frozen=True)
@@ -63,7 +69,8 @@ def _read_snana_table(path: Path) -> pd.DataFrame:
 def _read_upper_triangle_npz(path: Path) -> NDArray:
     """Rebuild a symmetric matrix stored as (size, upper-triangle values)."""
     with np.load(path) as archive:
-        size = int(archive[archive.files[0]][0])
+        # DES-Dovekie stores the size as a 1-element array, Unite as a 0-d array.
+        size = int(np.ravel(archive[archive.files[0]])[0])
         values = archive[archive.files[1]]
     if values.size != size * (size + 1) // 2:
         raise ValueError(f"{path}: {values.size} values do not fill a {size}x{size} triangle")
@@ -108,6 +115,23 @@ def load_dovekie(root: Path) -> HubbleDiagram:
         z_cmb=merged["zCMB"].to_numpy(dtype=float),
         z_hel=merged["zHEL"].to_numpy(dtype=float),
         mu=merged["MU"].to_numpy(dtype=float),
+        cov=cov,
+    )
+
+
+def load_unite(root: Path) -> HubbleDiagram:
+    """Load the nominal (unanchored) Unite Hubble diagram from a Unite checkout."""
+    folder = root / UNITE_DIR
+    hd = _read_snana_table(folder / "Unite_COSMO_HD.txt")
+    cov = np.linalg.inv(_read_upper_triangle_npz(folder / "Unite_COSMO_covtot_inv_000.npz"))
+    if cov.shape != (len(hd), len(hd)):
+        raise ValueError(f"covariance {cov.shape} does not match {len(hd)} supernovae")
+    return HubbleDiagram(
+        name="Unite (Pantheon+ and DES-SN5YR)",
+        z_hd=hd["zHD"].to_numpy(dtype=float),
+        z_cmb=hd["zCMB"].to_numpy(dtype=float),
+        z_hel=hd["zHEL"].to_numpy(dtype=float),
+        mu=hd["MU"].to_numpy(dtype=float),
         cov=cov,
     )
 

@@ -8,7 +8,13 @@ from pathlib import Path
 import numpy as np
 
 from .cosmology import timescape_f_v0
-from .data import HubbleDiagram, load_chain_omega_m, load_dovekie, load_sn5yr_2024
+from .data import (
+    HubbleDiagram,
+    load_chain_omega_m,
+    load_dovekie,
+    load_sn5yr_2024,
+    load_unite,
+)
 from .fit import FitResult, Likelihood, fit_model
 
 FRAMES = {"hd": "zHD (peculiar-velocity corrected)", "cmb": "zCMB (no peculiar-velocity correction)"}
@@ -17,13 +23,14 @@ FRAMES = {"hd": "zHD (peculiar-velocity corrected)", "cmb": "zCMB (no peculiar-v
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="timescape_fit",
-        description="Compare flat LCDM and timescape fits to public DES supernova distances.",
+        description="Compare flat LCDM and timescape fits to public supernova distances.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    fit = sub.add_parser("fit", help="fit both models to one or both DES releases")
+    fit = sub.add_parser("fit", help="fit both models to one or more supernova samples")
     fit.add_argument("--dovekie", type=Path, help="DES-SN5YR checkout at the DES-Dovekie release")
     fit.add_argument("--sn5yr-2024", type=Path, help="DES-SN5YR checkout at the 2024 release")
+    fit.add_argument("--unite", type=Path, help="checkout of the Unite release (RyanCamo/Unite)")
     fit.add_argument(
         "--zmin", type=float, nargs="+", default=[0.0, 0.033, 0.075, 0.1],
         help="minimum redshift cuts to run (default: %(default)s)",
@@ -33,7 +40,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="redshift used in the cosmological model (default: %(default)s)",
     )
 
-    chain = sub.add_parser("chain", help="summarize Omega_m from DES cosmosis chain files")
+    chain = sub.add_parser("chain", help="summarize Omega_m from DES or Unite cosmosis chain files")
     chain.add_argument("files", type=Path, nargs="+")
     return parser
 
@@ -87,8 +94,10 @@ def main(argv: list[str] | None = None) -> int:
         datasets.append(load_sn5yr_2024(args.sn5yr_2024))
     if args.dovekie:
         datasets.append(load_dovekie(args.dovekie))
+    if args.unite:
+        datasets.append(load_unite(args.unite))
     if not datasets:
-        parser.error("give --dovekie and/or --sn5yr-2024")
+        parser.error("give at least one of --sn5yr-2024, --dovekie or --unite")
     for hd in datasets:
         _fit_table(hd, args.frames, args.zmin)
     return 0

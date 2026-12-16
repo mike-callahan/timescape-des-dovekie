@@ -67,11 +67,16 @@ def _read_snana_table(path: Path) -> pd.DataFrame:
 
 
 def _read_upper_triangle_npz(path: Path) -> NDArray:
-    """Rebuild a symmetric matrix stored as (size, upper-triangle values)."""
+    """Rebuild a symmetric matrix stored as (size, upper-triangle values).
+
+    The members are found by content, not name or position: DES-Dovekie names
+    them ``nsn`` and ``cov`` (size as a 1-element array, plus an unrelated flag),
+    while Unite uses ``arr_0`` (size as a 0-d array) and ``arr_1``.
+    """
     with np.load(path) as archive:
-        # DES-Dovekie stores the size as a 1-element array, Unite as a 0-d array.
-        size = int(np.ravel(archive[archive.files[0]])[0])
-        values = archive[archive.files[1]]
+        arrays = [archive[name] for name in archive.files]
+    size = next(int(np.ravel(a)[0]) for a in arrays if a.dtype.kind in "iu" and a.size == 1)
+    values = max((a for a in arrays if a.dtype.kind == "f"), key=lambda a: a.size)
     if values.size != size * (size + 1) // 2:
         raise ValueError(f"{path}: {values.size} values do not fill a {size}x{size} triangle")
     matrix = np.zeros((size, size))
@@ -137,10 +142,11 @@ def load_unite(root: Path) -> HubbleDiagram:
 
 
 def load_chain_omega_m(path: Path) -> tuple[NDArray, NDArray]:
-    """Omega_m samples and weights from a DES cosmosis chain file.
+    """Omega_m samples and weights from a DES or Unite cosmosis chain file.
 
     The first line names the tab-separated columns. PolyChord chains carry a
-    ``weight`` column; nautilus chains carry ``log_weight``.
+    ``weight`` column and nautilus chains ``log_weight``; emcee chains have
+    neither, because every sample counts equally.
     """
     with path.open() as handle:
         columns = handle.readline().lstrip("#").strip().split("\t")
@@ -148,9 +154,11 @@ def load_chain_omega_m(path: Path) -> tuple[NDArray, NDArray]:
     samples = table[:, columns.index("cosmological_parameters--omega_m")]
     if "weight" in columns:
         weights = table[:, columns.index("weight")]
-    else:
+    elif "log_weight" in columns:
         log_w = table[:, columns.index("log_weight")]
         weights = np.exp(log_w - log_w.max())
+    else:
+        weights = np.ones_like(samples)
     return samples, weights
 
 

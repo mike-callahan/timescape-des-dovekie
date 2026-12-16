@@ -1,0 +1,53 @@
+# Sensitivity checks: how much the timescape-vs-LCDM comparison rests on the nearby supernovae
+# Run 2026-12-16T20:35Z; data: DES-SN5YR e3493cb3, DES-Dovekie c9a4fcaf, Unite 432f1dfd
+
+## DES-SN5YR (2024): 1829 supernovae
+Delta chi^2 = timescape - LCDM; negative favours timescape.
+
+Average-shift test: 'hd+avg' fits zHD data moved by only the bin-averaged
+effect of dropping the peculiar-velocity corrections (see checks.py).
+ z_min       hd     cmb  hd+avg
+     0     0.34   -3.79   -4.45
+ 0.033     0.73   -2.61   -3.47
+
+Nearby-offset allowance: supernovae below z = 0.1 may shift together by a
+Gaussian of width sigma mag ('free' = 3 mag).
+frame  z_min        0    0.01    0.02    free
+hd         0     0.34    1.67    3.32    5.42
+hd     0.033     0.73    1.87    3.35    5.34
+cmb        0    -3.79   -1.69    1.01    4.51
+cmb    0.033    -2.61   -0.86    1.47    4.64
+
+## DES-Dovekie: 1820 supernovae
+Delta chi^2 = timescape - LCDM; negative favours timescape.
+
+Average-shift test: 'hd+avg' fits zHD data moved by only the bin-averaged
+effect of dropping the peculiar-velocity corrections (see checks.py).
+ z_min       hd     cmb  hd+avg
+     0     1.97   -2.95   -3.37
+ 0.033     0.38   -3.09   -4.02
+
+Nearby-offset allowance: supernovae below z = 0.1 may shift together by a
+Gaussian of width sigma mag ('free' = 3 mag).
+frame  z_min        0    0.01    0.02    free
+hd         0     1.97    3.18    4.63    6.39
+hd     0.033     0.38    1.79    3.59    5.92
+cmb        0    -2.95   -0.69    2.06    5.43
+cmb    0.033    -3.09   -1.03    1.65    5.22
+
+## Unite (Pantheon+ and DES-SN5YR): 2884 supernovae
+Delta chi^2 = timescape - LCDM; negative favours timescape.
+
+Average-shift test: 'hd+avg' fits zHD data moved by only the bin-averaged
+effect of dropping the peculiar-velocity corrections (see checks.py).
+ z_min       hd     cmb  hd+avg
+     0    -2.15  -13.42  -14.72
+ 0.033    -7.83  -13.13  -14.48
+
+Nearby-offset allowance: supernovae below z = 0.1 may shift together by a
+Gaussian of width sigma mag ('free' = 3 mag).
+frame  z_min        0    0.01    0.02    free
+hd         0    -2.15    2.49    5.50    7.60
+hd     0.033    -7.83   -2.49    1.81    5.33
+cmb        0   -13.42   -4.75    1.02    5.11
+cmb    0.033   -13.13   -6.35   -0.77    3.86

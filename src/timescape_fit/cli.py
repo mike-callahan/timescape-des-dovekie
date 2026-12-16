@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .checks import FREE_OFFSET_MAG, delta_chi2, with_average_frame_shift, with_lowz_offset
 from .cosmology import timescape_f_v0
 from .data import (
     HubbleDiagram,
@@ -18,6 +19,14 @@ from .data import (
 from .fit import FitResult, Likelihood, fit_model
 
 FRAMES = {"hd": "zHD (peculiar-velocity corrected)", "cmb": "zCMB (no peculiar-velocity correction)"}
+CHECK_ZMINS = (0.0, 0.033)
+OFFSET_WIDTHS = (0.0, 0.01, 0.02, FREE_OFFSET_MAG)
+
+
+def _add_dataset_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--sn5yr-2024", type=Path, help="DES-SN5YR checkout at the 2024 release")
+    parser.add_argument("--dovekie", type=Path, help="DES-SN5YR checkout at the DES-Dovekie release")
+    parser.add_argument("--unite", type=Path, help="checkout of the Unite release (RyanCamo/Unite)")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -28,9 +37,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     fit = sub.add_parser("fit", help="fit both models to one or more supernova samples")
-    fit.add_argument("--dovekie", type=Path, help="DES-SN5YR checkout at the DES-Dovekie release")
-    fit.add_argument("--sn5yr-2024", type=Path, help="DES-SN5YR checkout at the 2024 release")
-    fit.add_argument("--unite", type=Path, help="checkout of the Unite release (RyanCamo/Unite)")
+    _add_dataset_arguments(fit)
     fit.add_argument(
         "--zmin", type=float, nargs="+", default=[0.0, 0.033, 0.075, 0.1],
         help="minimum redshift cuts to run (default: %(default)s)",
@@ -39,6 +46,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--frames", nargs="+", choices=sorted(FRAMES), default=["hd", "cmb"],
         help="redshift used in the cosmological model (default: %(default)s)",
     )
+
+    checks = sub.add_parser(
+        "checks", help="test how much the comparison depends on the nearby supernovae"
+    )
+    _add_dataset_arguments(checks)
 
     chain = sub.add_parser("chain", help="summarize Omega_m from DES or Unite cosmosis chain files")
     chain.add_argument("files", type=Path, nargs="+")
@@ -77,6 +89,25 @@ def _fit_table(hd: HubbleDiagram, frames: list[str], zmins: list[float]) -> None
     print("\nRedshift used in the model: " + "; ".join(f"{k} = {v}" for k, v in FRAMES.items() if k in frames))
 
 
+def _checks_tables(hd: HubbleDiagram) -> None:
+    print(f"\n## {hd.name}: {len(hd)} supernovae")
+    print("Delta chi^2 = timescape - LCDM; negative favours timescape.\n")
+    print("Average-shift test: 'hd+avg' fits zHD data moved by only the bin-averaged")
+    print("effect of dropping the peculiar-velocity corrections (see checks.py).")
+    print(f"{'z_min':>6}  {'hd':>7} {'cmb':>7} {'hd+avg':>7}")
+    shifted = with_average_frame_shift(hd)
+    for zmin in CHECK_ZMINS:
+        values = (delta_chi2(hd, "hd", zmin), delta_chi2(hd, "cmb", zmin), delta_chi2(shifted, "hd", zmin))
+        print(f"{zmin:>6g}  " + " ".join(f"{v:7.2f}" for v in values))
+    print("\nNearby-offset allowance: supernovae below z = 0.1 may shift together by a")
+    print(f"Gaussian of width sigma mag ('free' = {FREE_OFFSET_MAG:g} mag).")
+    print(f"{'frame':5} {'z_min':>6}  " + " ".join(f"{('free' if s == FREE_OFFSET_MAG else f'{s:g}'):>7}" for s in OFFSET_WIDTHS))
+    for frame in FRAMES:
+        for zmin in CHECK_ZMINS:
+            values = [delta_chi2(with_lowz_offset(hd, frame, s), frame, zmin) for s in OFFSET_WIDTHS]
+            print(f"{frame:5} {zmin:>6g}  " + " ".join(f"{v:7.2f}" for v in values))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -99,5 +130,8 @@ def main(argv: list[str] | None = None) -> int:
     if not datasets:
         parser.error("give at least one of --sn5yr-2024, --dovekie or --unite")
     for hd in datasets:
-        _fit_table(hd, args.frames, args.zmin)
+        if args.command == "checks":
+            _checks_tables(hd)
+        else:
+            _fit_table(hd, args.frames, args.zmin)
     return 0

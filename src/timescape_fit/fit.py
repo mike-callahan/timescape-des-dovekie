@@ -88,10 +88,13 @@ class FitResult:
 
 
 def _crossing(func: Callable[[float], float], level: float, a: float, b: float) -> float:
-    """Where func crosses level between a and b; the prior edge if it never does."""
-    fa, fb = func(a) - level, func(b) - level
-    if fa * fb > 0:
-        return a if abs(fa) < abs(fb) else b
+    """Where func crosses level between a and b; NaN if it never does in that range.
+
+    NaN (printed as "nan") marks an interval that runs into the prior edge, so it
+    cannot be mistaken for a measured bound.
+    """
+    if (func(a) - level) * (func(b) - level) > 0:
+        return float("nan")
     return float(optimize.brentq(lambda x: func(x) - level, a, b, xtol=1e-7))
 
 

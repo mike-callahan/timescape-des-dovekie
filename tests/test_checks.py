@@ -16,6 +16,7 @@ def _sample(z_cmb_offset: float = 0.0) -> HubbleDiagram:
         z_hel=z,
         mu=np.linspace(35.0, 42.0, z.size),
         cov=np.diag(np.full(z.size, 0.01)),
+        mu_err_stat=np.full(z.size, 0.1),
     )
 
 

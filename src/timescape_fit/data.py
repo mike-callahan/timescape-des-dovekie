@@ -2,7 +2,7 @@
 
 The DES releases come from https://github.com/des-science/DES-SN5YR:
 
-* DES-Dovekie (Popovic et al. 2025, arXiv:2511.07517): ``DES-Dovekie_HD.csv`` and
+* DES-Dovekie (Popovic et al. 2026, arXiv:2511.07517): ``DES-Dovekie_HD.csv`` and
   ``DES-Dovekie_Metadata.csv`` in SNANA format, plus ``STAT+SYS.npz``, which stores
   the *inverse* of the total covariance as its upper triangle.
 * DES-SN5YR as released in 2024: ``DES-SN5YR_HD.csv`` plus ``STAT+SYS.txt.gz``,

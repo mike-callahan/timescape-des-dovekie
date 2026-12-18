@@ -1,9 +1,9 @@
 """Fit flat LCDM and timescape to a supernova Hubble diagram and compare them.
 
-Both models have one free parameter, the (dressed) matter density Omega_M, given
-the same uniform prior so that the Bayes factor compares like with like. The
-magnitude offset, which absorbs H0 and the supernova absolute magnitude, is
-marginalized analytically.
+Both models have one free parameter, the (dressed) matter density Omega_M, with
+the same uniform prior over the same range; the Bayes factor depends on that
+choice. The magnitude offset, which absorbs H0 and the supernova absolute
+magnitude, is marginalized analytically.
 """
 
 from __future__ import annotations

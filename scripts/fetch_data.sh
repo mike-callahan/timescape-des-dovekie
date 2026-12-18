@@ -31,7 +31,7 @@ fetch_release des-science/DES-SN5YR e3493cb3b9505fc1f3f392d887364b50dae21439 des
     "4_DISTANCES_COVMAT/STAT+SYS.txt.gz" \
     5_COSMOLOGY/chains/flcdm/flcdm_SN.txt
 
-# Recalibrated release (DES-Dovekie, Popovic et al. 2025).
+# Recalibrated release (DES-Dovekie, Popovic et al. 2026).
 fetch_release des-science/DES-SN5YR c9a4fcafc4cbd19bd750dee47fc76194a45c181f des-dovekie-c9a4fcaf \
     4_DISTANCES_COVMAT/README.md \
     4_DISTANCES_COVMAT/DES-Dovekie_HD.csv \

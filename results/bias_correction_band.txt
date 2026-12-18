@@ -1,0 +1,16 @@
+# Timescape fits against the bias-correction band of Camilleri et al. 2024 (arXiv:2406.05048, Section 4.1, Fig. 4e)
+# Run 2026-12-18T22:14Z; void fractions from results/quick_fit.txt and results/unite_fit.txt
+
+Distance modulus minus flat LCDM (Omega_m = 0.315) at the same H0, in mag.
+'*' marks a value outside the band between the two reference curves by more than 0.0001 mag.
+
+z                           0.02    0.05    0.10    0.30    0.50    0.80    1.00    1.20
+upper: w = -1.05          +0.001  +0.003  +0.005  +0.012  +0.016  +0.019  +0.020  +0.020
+lower: (0.35, -0.8)       -0.005  -0.013  -0.025  -0.063  -0.089  -0.113  -0.123  -0.130
+timescape f_v0 = 0.782   -0.005  -0.013  -0.024  -0.053  -0.064  -0.061  -0.051  -0.039 
+timescape f_v0 = 0.811   -0.005  -0.012  -0.022  -0.048  -0.056  -0.047  -0.034  -0.018 
+timescape f_v0 = 0.813   -0.005  -0.012  -0.022  -0.048  -0.055  -0.046  -0.033  -0.016 
+timescape f_v0 = 0.853   -0.005  -0.011  -0.021  -0.042  -0.046  -0.030  -0.011  +0.010 
+timescape f_v0 = 0.872   -0.005  -0.011  -0.020  -0.040  -0.042  -0.023  -0.002  +0.021*
+timescape f_v0 = 0.898   -0.004  -0.011  -0.019  -0.037  -0.037  -0.014  +0.009  +0.035*
+timescape f_v0 = 0.934   -0.004  -0.010  -0.018  -0.034  -0.031  -0.004  +0.023* +0.053*

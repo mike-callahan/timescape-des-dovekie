@@ -1,5 +1,5 @@
 # Sensitivity checks: how much the timescape-vs-LCDM comparison rests on the nearby supernovae
-# Run 2026-12-16T20:35Z; data: DES-SN5YR e3493cb3, DES-Dovekie c9a4fcaf, Unite 432f1dfd
+# Run 2026-12-18T22:15Z; data: DES-SN5YR e3493cb3, DES-Dovekie c9a4fcaf, Unite 432f1dfd
 
 ## DES-SN5YR (2024): 1829 supernovae
 Delta chi^2 = timescape - LCDM; negative favours timescape.
@@ -18,6 +18,24 @@ hd     0.033     0.73    1.87    3.35    5.34
 cmb        0    -3.79   -1.69    1.01    4.51
 cmb    0.033    -2.61   -0.86    1.47    4.64
 
+Free nearby offset: the supernovae below z = 0.1 get their own fitted magnitude
+offset. drop = best chi2 without it minus best chi2 with it (one extra parameter);
+offset = data minus model for those supernovae, relative to the distant ones, in mag
+(positive: fainter than the model predicts).
+frame  z_min  LCDM drop  offset  timescape drop  offset
+hd         0       5.08 +0.0377            0.00 -0.0003
+hd     0.033       4.61 +0.0372            0.00 +0.0003
+cmb        0       9.11 +0.0507            0.81 +0.0133
+cmb    0.033       7.89 +0.0489            0.64 +0.0124
+
+The covariance's own allowance for a common offset of the z < 0.1 supernovae
+(1 sigma, mag, at fixed cosmology, zHD): with the full covariance, with the
+statistical errors alone, and the systematic part as an equivalent common-offset
+width, sqrt(full^2 - statistical^2).
+ z_min     full    stat    syst
+     0   0.0117  0.0087  0.0077
+ 0.033   0.0128  0.0101  0.0079
+
 ## DES-Dovekie: 1820 supernovae
 Delta chi^2 = timescape - LCDM; negative favours timescape.
 
@@ -35,6 +53,24 @@ hd     0.033     0.38    1.79    3.59    5.92
 cmb        0    -2.95   -0.69    2.06    5.43
 cmb    0.033    -3.09   -1.03    1.65    5.22
 
+Free nearby offset: the supernovae below z = 0.1 get their own fitted magnitude
+offset. drop = best chi2 without it minus best chi2 with it (one extra parameter);
+offset = data minus model for those supernovae, relative to the distant ones, in mag
+(positive: fainter than the model predicts).
+frame  z_min  LCDM drop  offset  timescape drop  offset
+hd         0       4.53 +0.0345            0.11 -0.0047
+hd     0.033       5.58 +0.0402            0.03 +0.0027
+cmb        0       8.81 +0.0483            0.44 +0.0097
+cmb    0.033       9.24 +0.0520            0.93 +0.0149
+
+The covariance's own allowance for a common offset of the z < 0.1 supernovae
+(1 sigma, mag, at fixed cosmology, zHD): with the full covariance, with the
+statistical errors alone, and the systematic part as an equivalent common-offset
+width, sqrt(full^2 - statistical^2).
+ z_min     full    stat    syst
+     0   0.0120  0.0086  0.0083
+ 0.033   0.0131  0.0099  0.0086
+
 ## Unite (Pantheon+ and DES-SN5YR): 2884 supernovae
 Delta chi^2 = timescape - LCDM; negative favours timescape.
 
@@ -51,3 +87,21 @@ hd         0    -2.15    2.49    5.50    7.60
 hd     0.033    -7.83   -2.49    1.81    5.33
 cmb        0   -13.42   -4.75    1.02    5.11
 cmb    0.033   -13.13   -6.35   -0.77    3.86
+
+Free nearby offset: the supernovae below z = 0.1 get their own fitted magnitude
+offset. drop = best chi2 without it minus best chi2 with it (one extra parameter);
+offset = data minus model for those supernovae, relative to the distant ones, in mag
+(positive: fainter than the model predicts).
+frame  z_min  LCDM drop  offset  timescape drop  offset
+hd         0       9.80 +0.0327            0.05 -0.0021
+hd     0.033      14.90 +0.0462            1.74 +0.0147
+cmb        0      20.72 +0.0478            2.19 +0.0141
+cmb    0.033      22.23 +0.0565            5.24 +0.0257
+
+The covariance's own allowance for a common offset of the z < 0.1 supernovae
+(1 sigma, mag, at fixed cosmology, zHD): with the full covariance, with the
+statistical errors alone, and the systematic part as an equivalent common-offset
+width, sqrt(full^2 - statistical^2).
+ z_min     full    stat    syst
+     0   0.0083  0.0061  0.0057
+ 0.033   0.0103  0.0082  0.0062

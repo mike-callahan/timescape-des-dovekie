@@ -20,6 +20,7 @@ def _synthetic(omega_m: float, offset: float, n: int = 300, seed: int = 1) -> Hu
         z_hel=z,
         mu=mu + rng.normal(0.0, sigma, n),
         cov=np.diag(np.full(n, sigma**2)),
+        mu_err_stat=np.full(n, sigma),
     )
 
 

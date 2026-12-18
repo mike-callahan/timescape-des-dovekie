@@ -1,0 +1,149 @@
+# Simulation calibration of Delta chi^2: 4000 simulated datasets per assumed true model (seed 20261218), every cut in both redshift frames
+# Run 2026-12-18T22:16Z; data: DES-SN5YR e3493cb3, DES-Dovekie c9a4fcaf, Unite 432f1dfd
+
+## DES-SN5YR (2024): 1829 supernovae, 4000 simulated datasets per assumed true model
+Assumed true models, each at its best fit to all supernovae: LCDM true (zHD) at Omega_m = 0.352, timescape true (zHD) at f_v0 = 0.811, timescape true (zCMB) at f_v0 = 0.782.
+dchi2 = timescape - LCDM. Under each assumed true model: the mean and sd of the
+simulated dchi2, and p = the fraction of simulations at least as far from that model
+as the observation (LCDM true: dchi2 at or below it; timescape true: at or above it).
+
+redshift  z_min     N   dchi2      LCDM true (zHD): mean   sd       p  timescape true (zHD): mean   sd       p  timescape true (zCMB): mean   sd       p
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+hd            0  1829   +0.34                     +5.71  4.94  0.1320                     -5.75  4.89  0.1055                     -1.35  4.91  0.3563
+hd         0.01  1829   +0.34                     +5.71  4.94  0.1320                     -5.75  4.89  0.1055                     -1.35  4.91  0.3563
+hd        0.021  1829   +0.34                     +5.71  4.94  0.1320                     -5.75  4.89  0.1055                     -1.35  4.91  0.3563
+hd       0.0233  1829   +0.34                     +5.71  4.94  0.1320                     -5.75  4.89  0.1055                     -1.35  4.91  0.3563
+hd        0.025  1829   +0.34                     +5.71  4.94  0.1320                     -5.75  4.89  0.1055                     -1.35  4.91  0.3563
+hd        0.028  1808   +0.19                     +5.51  4.86  0.1288                     -5.63  4.83  0.1118                     -1.55  4.83  0.3550
+hd         0.03  1788   +1.09                     +5.34  4.79  0.1815                     -5.49  4.79  0.0788                     -1.31  4.79  0.3070
+hd        0.033  1760   +0.73                     +4.97  4.61  0.1750                     -5.24  4.66  0.0907                     -1.25  4.64  0.3367
+hd        0.036  1745   +1.67                     +4.74  4.50  0.2410                     -5.07  4.57  0.0630                     -1.63  4.54  0.2340
+hd         0.04  1727   +2.56                     +4.43  4.38  0.3372                     -4.83  4.48  0.0462                     -2.56  4.36  0.1108
+hd        0.045  1710   +2.71                     +4.11  4.23  0.3703                     -4.56  4.37  0.0462                     -3.14  4.18  0.0710
+hd         0.05  1689   +3.83                     +3.63  3.96  0.5230                     -4.12  4.16  0.0243                     -3.33  3.93  0.0312
+hd         0.06  1666   +6.19                     +2.90  3.56  0.8245                     -3.48  3.83  0.0057                     -2.76  3.61  0.0067
+hd        0.075  1641   +4.49                     +1.77  2.74  0.8390                     -2.24  3.10  0.0143                     -1.70  2.91  0.0168
+hd          0.1  1632   +6.04                     +1.29  2.38  0.9742                     -1.79  2.77  0.0025                     -1.55  2.57  0.0020
+cmb           0  1829   -3.79                     +1.41  4.59  0.1260                     -9.20  4.58  0.1150                     -5.06  4.58  0.3870
+cmb        0.01  1829   -3.79                     +1.41  4.59  0.1260                     -9.20  4.58  0.1150                     -5.06  4.58  0.3870
+cmb       0.021  1829   -3.79                     +1.41  4.59  0.1260                     -9.20  4.58  0.1150                     -5.06  4.58  0.3870
+cmb      0.0233  1829   -3.79                     +1.41  4.59  0.1260                     -9.20  4.58  0.1150                     -5.06  4.58  0.3870
+cmb       0.025  1821   -3.99                     +1.58  4.58  0.1075                     -8.97  4.58  0.1333                     -5.02  4.56  0.4105
+cmb       0.028  1804   -3.25                     +1.69  4.53  0.1323                     -8.66  4.54  0.1120                     -4.92  4.52  0.3540
+cmb        0.03  1786   -2.81                     +1.64  4.47  0.1560                     -8.50  4.52  0.0965                     -4.82  4.47  0.3235
+cmb       0.033  1761   -2.61                     +1.57  4.33  0.1613                     -8.07  4.40  0.0985                     -4.61  4.36  0.3265
+cmb       0.036  1742   -1.46                     +1.80  4.22  0.2105                     -7.42  4.32  0.0742                     -4.42  4.26  0.2455
+cmb        0.04  1725   +0.62                     +2.60  4.21  0.3175                     -6.34  4.33  0.0503                     -4.23  4.19  0.1125
+cmb       0.045  1707   +2.20                     +3.23  4.12  0.4020                     -5.21  4.27  0.0403                     -3.97  4.06  0.0587
+cmb        0.05  1686   +3.87                     +3.31  3.88  0.5615                     -4.29  4.09  0.0220                     -3.58  3.86  0.0235
+cmb        0.06  1666   +5.80                     +2.57  3.54  0.8223                     -3.79  3.81  0.0057                     -3.05  3.58  0.0070
+cmb       0.075  1640   +4.77                     +1.48  2.66  0.8908                     -2.33  3.02  0.0092                     -1.85  2.83  0.0097
+cmb         0.1  1632   +6.04                     +1.29  2.38  0.9742                     -1.79  2.77  0.0025                     -1.55  2.57  0.0020
+
+Look-elsewhere: for each assumed true model, the row furthest from it, and how often
+a simulated dataset has some row at least that far among all 30 rows.
+sigma is the one-sided Gaussian equivalent of p.
+LCDM true (zHD)        furthest row cmb z_min 0.025: p = 0.1075 (1.2 sigma); any row: p = 0.2522 (0.7 sigma)
+timescape true (zHD)   furthest row hd z_min 0.1: p = 0.0025 (2.8 sigma); any row: p = 0.0118 (2.3 sigma)
+timescape true (zCMB)  furthest row hd z_min 0.1: p = 0.0020 (2.9 sigma); any row: p = 0.0092 (2.4 sigma)
+
+Dropping the peculiar-velocity corrections, all supernovae (dchi2 with zCMB minus with zHD):
+observed -4.13; simulated, LCDM true (zHD) -4.30 +- 0.48, timescape true (zHD) -3.45 +- 0.48, timescape true (zCMB) -3.71 +- 0.48
+
+## DES-Dovekie: 1820 supernovae, 4000 simulated datasets per assumed true model
+Assumed true models, each at its best fit to all supernovae: LCDM true (zHD) at Omega_m = 0.330, timescape true (zHD) at f_v0 = 0.853, timescape true (zCMB) at f_v0 = 0.823.
+dchi2 = timescape - LCDM. Under each assumed true model: the mean and sd of the
+simulated dchi2, and p = the fraction of simulations at least as far from that model
+as the observation (LCDM true: dchi2 at or below it; timescape true: at or above it).
+
+redshift  z_min     N   dchi2      LCDM true (zHD): mean   sd       p  timescape true (zHD): mean   sd       p  timescape true (zCMB): mean   sd       p
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+hd            0  1820   +1.97                     +7.24  5.48  0.1668                     -7.27  5.40  0.0425                     -2.10  5.43  0.2260
+hd         0.01  1820   +1.97                     +7.24  5.48  0.1668                     -7.27  5.40  0.0425                     -2.10  5.43  0.2260
+hd        0.021  1820   +1.97                     +7.24  5.48  0.1668                     -7.27  5.40  0.0425                     -2.10  5.43  0.2260
+hd       0.0233  1820   +1.97                     +7.24  5.48  0.1668                     -7.27  5.40  0.0425                     -2.10  5.43  0.2260
+hd        0.025  1820   +1.97                     +7.24  5.48  0.1668                     -7.27  5.40  0.0425                     -2.10  5.43  0.2260
+hd        0.028  1800   +1.50                     +7.02  5.41  0.1507                     -7.07  5.36  0.0560                     -2.28  5.36  0.2385
+hd         0.03  1780   +1.47                     +6.76  5.35  0.1593                     -6.86  5.32  0.0578                     -2.11  5.32  0.2517
+hd        0.033  1752   +0.38                     +6.26  5.15  0.1225                     -6.40  5.16  0.0917                     -1.81  5.16  0.3385
+hd        0.036  1734   +2.10                     +5.93  4.98  0.2218                     -6.10  5.03  0.0505                     -2.33  4.98  0.1885
+hd         0.04  1715   +3.42                     +5.54  4.79  0.3255                     -5.73  4.87  0.0262                     -3.43  4.73  0.0727
+hd        0.045  1699   +3.07                     +5.18  4.62  0.3252                     -5.40  4.74  0.0357                     -4.01  4.55  0.0580
+hd         0.05  1679   +4.53                     +4.62  4.36  0.4910                     -4.89  4.54  0.0165                     -4.16  4.32  0.0198
+hd         0.06  1656   +6.30                     +3.74  3.93  0.7392                     -4.15  4.18  0.0057                     -3.51  3.96  0.0057
+hd        0.075  1629   +5.88                     +2.45  3.16  0.8642                     -2.94  3.50  0.0070                     -2.37  3.31  0.0070
+hd          0.1  1619   +7.36                     +1.86  2.82  0.9728                     -2.41  3.19  0.0032                     -2.12  3.00  0.0020
+cmb           0  1820   -2.95                     +2.13  5.13  0.1593                    -11.42  5.10  0.0473                     -6.51  5.11  0.2405
+cmb        0.01  1820   -2.95                     +2.13  5.13  0.1593                    -11.42  5.10  0.0473                     -6.51  5.11  0.2405
+cmb       0.021  1820   -2.95                     +2.13  5.13  0.1593                    -11.42  5.10  0.0473                     -6.51  5.11  0.2405
+cmb      0.0233  1820   -2.95                     +2.13  5.13  0.1593                    -11.42  5.10  0.0473                     -6.51  5.11  0.2405
+cmb       0.025  1813   -3.13                     +2.31  5.11  0.1405                    -11.18  5.10  0.0558                     -6.46  5.09  0.2555
+cmb       0.028  1797   -3.07                     +2.51  5.09  0.1325                    -10.71  5.09  0.0673                     -6.29  5.07  0.2637
+cmb        0.03  1778   -2.92                     +2.48  5.04  0.1437                    -10.35  5.05  0.0690                     -6.12  5.02  0.2647
+cmb       0.033  1753   -3.09                     +2.32  4.85  0.1268                     -9.66  4.90  0.0877                     -5.69  4.86  0.2978
+cmb       0.036  1731   -1.12                     +2.69  4.74  0.2090                     -8.78  4.82  0.0548                     -5.43  4.74  0.1792
+cmb        0.04  1713   +1.66                     +3.73  4.64  0.3267                     -7.25  4.75  0.0260                     -5.10  4.59  0.0695
+cmb       0.045  1697   +2.87                     +4.38  4.52  0.3718                     -5.94  4.66  0.0255                     -4.76  4.45  0.0418
+cmb        0.05  1675   +4.84                     +4.42  4.30  0.5435                     -4.93  4.49  0.0132                     -4.31  4.26  0.0150
+cmb        0.06  1656   +6.07                     +3.53  3.91  0.7385                     -4.33  4.16  0.0057                     -3.69  3.94  0.0057
+cmb       0.075  1628   +6.31                     +2.14  3.07  0.9145                     -3.00  3.43  0.0040                     -2.51  3.23  0.0040
+cmb         0.1  1619   +7.36                     +1.86  2.82  0.9728                     -2.41  3.19  0.0032                     -2.12  3.00  0.0020
+
+Look-elsewhere: for each assumed true model, the row furthest from it, and how often
+a simulated dataset has some row at least that far among all 30 rows.
+sigma is the one-sided Gaussian equivalent of p.
+LCDM true (zHD)        furthest row hd z_min 0.033: p = 0.1225 (1.2 sigma); any row: p = 0.2910 (0.6 sigma)
+timescape true (zHD)   furthest row hd z_min 0.1: p = 0.0032 (2.7 sigma); any row: p = 0.0145 (2.2 sigma)
+timescape true (zCMB)  furthest row hd z_min 0.1: p = 0.0020 (2.9 sigma); any row: p = 0.0090 (2.4 sigma)
+
+Dropping the peculiar-velocity corrections, all supernovae (dchi2 with zCMB minus with zHD):
+observed -4.92; simulated, LCDM true (zHD) -5.10 +- 0.50, timescape true (zHD) -4.15 +- 0.50, timescape true (zCMB) -4.41 +- 0.50
+
+## Unite (Pantheon+ and DES-SN5YR): 2884 supernovae, 4000 simulated datasets per assumed true model
+Assumed true models, each at its best fit to all supernovae: LCDM true (zHD) at Omega_m = 0.310, timescape true (zHD) at f_v0 = 0.934, timescape true (zCMB) at f_v0 = 0.880.
+dchi2 = timescape - LCDM. Under each assumed true model: the mean and sd of the
+simulated dchi2, and p = the fraction of simulations at least as far from that model
+as the observation (LCDM true: dchi2 at or below it; timescape true: at or above it).
+
+redshift  z_min     N   dchi2      LCDM true (zHD): mean   sd       p  timescape true (zHD): mean   sd       p  timescape true (zCMB): mean   sd       p
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+hd            0  2884   -2.15                    +17.44  8.33  0.0088                    -16.97  8.32  0.0380                     -3.79  8.36  0.4200
+hd         0.01  2778   -2.45                    +17.30  8.29  0.0083                    -16.80  8.29  0.0425                     -4.32  8.26  0.4108
+hd        0.021  2608   -2.22                    +16.15  8.04  0.0092                    -15.96  8.10  0.0423                     -5.66  7.97  0.3242
+hd       0.0233  2566   -1.32                    +15.38  7.83  0.0155                    -15.27  7.92  0.0385                     -4.67  7.80  0.3252
+hd        0.025  2528   -3.81                    +14.80  7.66  0.0070                    -14.90  7.79  0.0730                     -4.95  7.64  0.4417
+hd        0.028  2485   -6.15                    +14.19  7.53  0.0045                    -14.41  7.70  0.1395                     -5.40  7.50  0.5445
+hd         0.03  2449   -7.24                    +13.59  7.40  0.0030                    -13.98  7.61  0.1842                     -5.61  7.40  0.5925
+hd        0.033  2396   -7.83                    +12.57  7.10  0.0018                    -13.12  7.37  0.2367                     -5.05  7.16  0.6565
+hd        0.036  2369   -5.88                    +11.96  6.89  0.0047                    -12.64  7.21  0.1718                     -6.08  6.95  0.4893
+hd         0.04  2343   -4.62                    +11.14  6.67  0.0080                    -11.95  7.02  0.1455                     -7.68  6.67  0.3207
+hd        0.045  2317   -4.90                    +10.32  6.44  0.0077                    -11.34  6.85  0.1720                     -8.55  6.44  0.2870
+hd         0.05  2293   -5.07                     +9.50  6.18  0.0083                    -10.64  6.63  0.1980                     -8.66  6.20  0.2865
+hd         0.06  2267   -1.31                     +8.43  5.82  0.0488                     -9.58  6.32  0.0935                     -7.52  5.89  0.1430
+hd        0.075  2229   +2.74                     +6.70  5.23  0.2243                     -7.98  5.81  0.0280                     -6.14  5.41  0.0467
+hd          0.1  2197   +6.91                     +5.59  4.76  0.6155                     -6.87  5.38  0.0053                     -5.47  4.98  0.0065
+cmb           0  2884  -13.42                     +4.69  7.63  0.0085                    -26.95  7.73  0.0387                    -14.62  7.73  0.4382
+cmb        0.01  2774  -11.96                     +6.11  7.70  0.0097                    -25.71  7.80  0.0380                    -14.47  7.70  0.3743
+cmb       0.021  2607  -11.23                     +7.14  7.55  0.0065                    -23.16  7.69  0.0560                    -13.72  7.52  0.3655
+cmb      0.0233  2557  -10.79                     +6.44  7.33  0.0080                    -22.60  7.52  0.0570                    -13.16  7.33  0.3745
+cmb       0.025  2514  -12.96                     +5.85  7.19  0.0043                    -22.13  7.42  0.1008                    -12.70  7.22  0.5205
+cmb       0.028  2476  -13.66                     +6.60  7.11  0.0022                    -20.62  7.36  0.1722                    -12.30  7.13  0.5827
+cmb        0.03  2445  -13.12                     +6.77  7.04  0.0035                    -19.75  7.32  0.1792                    -11.99  7.06  0.5757
+cmb       0.033  2395  -13.13                     +6.26  6.75  0.0020                    -18.54  7.08  0.2175                    -11.25  6.83  0.6132
+cmb       0.036  2365  -10.53                     +6.92  6.59  0.0035                    -16.82  6.95  0.1790                    -10.76  6.66  0.4878
+cmb        0.04  2340   -6.88                     +8.27  6.48  0.0085                    -14.31  6.86  0.1340                    -10.20  6.49  0.3035
+cmb       0.045  2316   -6.41                     +9.09  6.32  0.0055                    -12.24  6.74  0.1923                     -9.66  6.32  0.3055
+cmb        0.05  2290   -4.97                     +8.97  6.08  0.0095                    -10.88  6.54  0.1827                     -9.04  6.11  0.2560
+cmb        0.06  2267   -2.06                     +7.64  5.76  0.0473                    -10.31  6.28  0.0917                     -8.19  5.85  0.1442
+cmb       0.075  2228   +1.69                     +5.93  5.17  0.2072                     -8.67  5.76  0.0323                     -6.79  5.35  0.0527
+cmb         0.1  2197   +6.45                     +5.17  4.72  0.6120                     -7.29  5.35  0.0053                     -5.84  4.95  0.0063
+
+Look-elsewhere: for each assumed true model, the row furthest from it, and how often
+a simulated dataset has some row at least that far among all 30 rows.
+sigma is the one-sided Gaussian equivalent of p.
+LCDM true (zHD)        furthest row hd z_min 0.033: p = 0.0018 (2.9 sigma); any row: p = 0.0067 (2.5 sigma)
+timescape true (zHD)   furthest row hd z_min 0.1: p = 0.0053 (2.6 sigma); any row: p = 0.0195 (2.1 sigma)
+timescape true (zCMB)  furthest row cmb z_min 0.1: p = 0.0063 (2.5 sigma); any row: p = 0.0227 (2.0 sigma)
+
+Dropping the peculiar-velocity corrections, all supernovae (dchi2 with zCMB minus with zHD):
+observed -11.27; simulated, LCDM true (zHD) -12.75 +- 1.00, timescape true (zHD) -9.99 +- 1.06, timescape true (zCMB) -10.83 +- 1.06

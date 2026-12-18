@@ -68,9 +68,12 @@ class Likelihood:
         norm = np.log(self._ones_w_ones / (2.0 * np.pi))
         return float(quad - cross**2 / self._ones_w_ones + norm)
 
+    def model_mu(self, model: str, omega_m: float) -> NDArray:
+        """Distance moduli a model predicts for these supernovae."""
+        return distance_modulus(MODELS[model](self.z, omega_m), self.z, self.z_hel)
+
     def model_chi2(self, model: str, omega_m: float) -> float:
-        d_a = MODELS[model](self.z, omega_m)
-        return self.chi2(distance_modulus(d_a, self.z, self.z_hel))
+        return self.chi2(self.model_mu(model, omega_m))
 
 
 @dataclass(frozen=True)
@@ -98,20 +101,29 @@ def _crossing(func: Callable[[float], float], level: float, a: float, b: float) 
     return float(optimize.brentq(lambda x: func(x) - level, a, b, xtol=1e-7))
 
 
+def minimize_on_grid(func: Callable[[float], float]) -> tuple[float, float, NDArray]:
+    """Evaluate func on OMEGA_M_GRID and refine its minimum.
+
+    Returns the minimizing Omega_M, the minimum, and func's values on the grid.
+    """
+    grid = OMEGA_M_GRID
+    values = np.array([func(om) for om in grid])
+    i = int(np.argmin(values))
+    bracket = (grid[max(i - 1, 0)], grid[min(i + 1, grid.size - 1)])
+    refined = optimize.minimize_scalar(func, bounds=bracket, method="bounded", options={"xatol": 1e-7})
+    if refined.fun < values[i]:
+        return float(refined.x), float(refined.fun), values
+    return float(grid[i]), float(values[i]), values
+
+
 def fit_model(like: Likelihood, model: str) -> FitResult:
     """Grid-evaluate chi^2(Omega_M), refine the minimum and integrate the evidence."""
 
     def chi2_at(omega_m: float) -> float:
         return like.model_chi2(model, omega_m)
 
+    best, chi2_min, chi2 = minimize_on_grid(chi2_at)
     grid = OMEGA_M_GRID
-    chi2 = np.array([chi2_at(om) for om in grid])
-    i = int(np.argmin(chi2))
-    bracket = (grid[max(i - 1, 0)], grid[min(i + 1, grid.size - 1)])
-    refined = optimize.minimize_scalar(
-        chi2_at, bounds=bracket, method="bounded", options={"xatol": 1e-7}
-    )
-    best, chi2_min = (refined.x, refined.fun) if refined.fun < chi2[i] else (grid[i], chi2[i])
 
     weight = np.exp(-0.5 * (chi2 - chi2_min))
     norm = np.trapezoid(weight, grid)

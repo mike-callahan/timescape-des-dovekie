@@ -7,7 +7,15 @@ from pathlib import Path
 
 import numpy as np
 
-from .checks import FREE_OFFSET_MAG, delta_chi2, with_average_frame_shift, with_lowz_offset
+from .checks import (
+    FREE_OFFSET_MAG,
+    LOW_Z_SPLIT,
+    delta_chi2,
+    fit_lowz_offset,
+    lowz_offset_sd,
+    with_average_frame_shift,
+    with_lowz_offset,
+)
 from .cosmology import timescape_f_v0
 from .data import (
     HubbleDiagram,
@@ -106,6 +114,28 @@ def _checks_tables(hd: HubbleDiagram) -> None:
         for zmin in CHECK_ZMINS:
             values = [delta_chi2(with_lowz_offset(hd, frame, s), frame, zmin) for s in OFFSET_WIDTHS]
             print(f"{frame:5} {zmin:>6g}  " + " ".join(f"{v:7.2f}" for v in values))
+
+    print(f"\nFree nearby offset: the supernovae below z = {LOW_Z_SPLIT:g} get their own fitted magnitude")
+    print("offset. drop = best chi2 without it minus best chi2 with it (one extra parameter);")
+    print("offset = data minus model for those supernovae, relative to the distant ones, in mag")
+    print("(positive: fainter than the model predicts).")
+    print(f"{'frame':5} {'z_min':>6}  {'LCDM drop':>9} {'offset':>7}  {'timescape drop':>14} {'offset':>7}")
+    for frame in FRAMES:
+        for zmin in CHECK_ZMINS:
+            lcdm, ts = (fit_lowz_offset(hd, frame, zmin, model) for model in ("LCDM", "timescape"))
+            print(
+                f"{frame:5} {zmin:>6g}  {lcdm.chi2_drop:9.2f} {lcdm.offset:+7.4f}  "
+                f"{ts.chi2_drop:14.2f} {ts.offset:+7.4f}"
+            )
+
+    print(f"\nThe covariance's own allowance for a common offset of the z < {LOW_Z_SPLIT:g} supernovae")
+    print("(1 sigma, mag, at fixed cosmology, zHD): with the full covariance, with the")
+    print("statistical errors alone, and the systematic part as an equivalent common-offset")
+    print("width, sqrt(full^2 - statistical^2).")
+    print(f"{'z_min':>6}  {'full':>7} {'stat':>7} {'syst':>7}")
+    for zmin in CHECK_ZMINS:
+        full, stat = lowz_offset_sd(hd, "hd", zmin), lowz_offset_sd(hd, "hd", zmin, statistical_only=True)
+        print(f"{zmin:>6g}  {full:7.4f} {stat:7.4f} {np.sqrt(max(full**2 - stat**2, 0.0)):7.4f}")
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -21,8 +21,13 @@ uv run python -I -m timescape_fit fit \
     --sn5yr-2024 data/des-sn5yr-e3493cb3 --dovekie data/des-dovekie-c9a4fcaf
 uv run python -I -m timescape_fit fit --unite data/unite-432f1dfd \
     --zmin 0 0.01 0.0233 0.033 0.075 0.1
+uv run python -I -m timescape_fit fit --dovekie data/des-dovekie-c9a4fcaf \
+    --unite data/unite-432f1dfd --zmin 0.025 0.028 0.03 0.033 0.036 0.04 0.045 0.05 0.06
 uv run python -I -m timescape_fit checks --sn5yr-2024 data/des-sn5yr-e3493cb3 \
     --dovekie data/des-dovekie-c9a4fcaf --unite data/unite-432f1dfd
+uv run python -I -m timescape_fit calibrate --sn5yr-2024 data/des-sn5yr-e3493cb3 \
+    --dovekie data/des-dovekie-c9a4fcaf --unite data/unite-432f1dfd
+uv run python -I scripts/bias_correction_band.py
 uv run python -I -m timescape_fit chain <chain files>   # Omega_m from the published chains
 ```
 
@@ -31,14 +36,17 @@ https://github.com/des-science/DES-SN5YR at `e3493cb3` (2024 release) and `c9a4f
 (DES-Dovekie), and https://github.com/RyanCamo/Unite at `432f1dfd`. The data are not
 redistributed here.
 
-Results: `results/quick_fit.txt` (DES releases), `results/unite_fit.txt` (Unite),
-`results/checks.txt` (the sensitivity checks below) and `results/zmin_scan.txt` (a fine
-scan of the redshift cut).
+Results, in the order of the commands above: `results/quick_fit.txt` (DES releases),
+`results/unite_fit.txt` (Unite), `results/zmin_scan.txt` (a fine scan of the redshift
+cut), `results/checks.txt` (how much the comparison rests on the nearby supernovae),
+`results/calibration.txt` (the range of Δχ² under each model) and
+`results/bias_correction_band.txt` (see Caveats). The header lines at the top of each
+file were added by hand.
 
 This is an outside check by a non-cosmologist, written with help from Claude (an AI
-assistant) and reviewed twice by independent Claude sessions. Every statement about a
-paper or dataset below was checked against the source listed under Sources. Corrections
-are welcome.
+assistant) and reviewed four times by independent Claude sessions. Every statement about
+a paper or dataset below was checked against the source listed under Sources.
+Corrections are welcome.
 
 ## Method
 
@@ -56,23 +64,84 @@ are welcome.
 - Redshift cuts are applied to each frame's own redshift, so the two frames can keep
   slightly different supernovae at the same cut (Unite above z = 0.0233: 2566 with `hd`,
   2557 with `cmb`).
+- To give Δχ² a scale, `calibrate` simulates 4000 datasets from the published covariance
+  around each of three assumed true models: flat ΛCDM with corrected redshifts, timescape
+  with corrected redshifts, and timescape with uncorrected redshifts, each at its best fit
+  to all supernovae. It refits both models to every simulated dataset on every cut used in
+  these results (15 cuts, each with both redshift choices). This parametric bootstrap takes
+  the published covariance as complete and Gaussian.
 
 ## How to read the results
 
 Δχ² below is timescape minus flat ΛCDM, so negative values favour timescape. Both models
-have one free parameter, so Δχ² equals ΔAIC; because the models are not nested, it is not
-a significance.
+have one free parameter, so Δχ² equals ΔAIC. The models are not nested, so Δχ² is not by
+itself a significance; the simulations below give its range under each model.
 
-**At DES's own cut (z > 0.033)** timescape is preferred with the uncorrected redshifts in
-every dataset (DES-SN5YR −2.6, DES-Dovekie −3.1, Unite −13.1). With the corrected
-redshifts it is preferred only with Unite (−7.8); DES-SN5YR (+0.7) and DES-Dovekie (+0.4)
-come out essentially even. Once z_min ≥ 0.075, flat ΛCDM is preferred in every dataset
-and frame.
+**Δχ² by redshift range** (corrected redshifts unless stated):
 
-**Everything rests on how the nearby supernovae line up with the distant ones.** The
-`checks` command lets all supernovae below z = 0.1 shift together by an amount of width
-σ. With σ = 0.02 mag every timescape preference disappears or nearly so; with the shift
-left free, flat ΛCDM is preferred in every case (`results/checks.txt`):
+| Cut | DES-SN5YR | DES-Dovekie | Unite |
+|---|---|---|---|
+| none | +0.34 | +1.97 | −2.15 |
+| z > 0.033 | +0.73 | +0.38 | −7.83 |
+| z > 0.1 | +6.04 | +7.36 | +6.91 |
+| z > 0.033, uncorrected (DES's 2024 setup) | −2.61 | −3.09 | −13.13 |
+
+**What each model predicts** (`results/calibration.txt`). Mean ± standard deviation of
+the simulated Δχ², and p, the fraction of simulations at least as far toward the other
+model as the observation. "Timescape true" uses corrected redshifts; the results file also
+has timescape with uncorrected redshifts, and every other cut.
+
+| Sample, cut (corrected redshifts) | Δχ² | If flat ΛCDM is true | p | If timescape is true | p |
+|---|---|---|---|---|---|
+| Unite, none | −2.15 | +17.4 ± 8.3 | 0.0088 | −17.0 ± 8.3 | 0.038 |
+| Unite, z > 0.033 | −7.83 | +12.6 ± 7.1 | 0.0018 | −13.1 ± 7.4 | 0.24 |
+| Unite, z > 0.1 | +6.91 | +5.6 ± 4.8 | 0.62 | −6.9 ± 5.4 | 0.0053 |
+| DES-Dovekie, z > 0.033 | +0.38 | +6.3 ± 5.2 | 0.12 | −6.4 ± 5.2 | 0.092 |
+| DES-Dovekie, z > 0.1 | +7.36 | +1.9 ± 2.8 | 0.97 | −2.4 ± 3.2 | 0.0032 |
+| DES-SN5YR, z > 0.033 | +0.73 | +5.0 ± 4.6 | 0.18 | −5.2 ± 4.7 | 0.091 |
+| DES-SN5YR, z > 0.1 | +6.04 | +1.3 ± 2.4 | 0.97 | −1.8 ± 2.8 | 0.0025 |
+
+Across all 30 rows of each sample (15 cuts × 2 redshift choices), the row furthest from
+flat ΛCDM is Unite's z > 0.033 with corrected redshifts (p = 0.0018 on its own); a
+simulated dataset has some row at least that far with probability 0.0067 (2.5σ,
+one-sided). For DES-SN5YR and DES-Dovekie that probability is 0.25 and 0.29. The rows
+furthest from timescape with corrected redshifts are the z > 0.1 rows; a simulated dataset
+has some row that far with probability 0.020 for Unite (2.1σ), 0.015 for DES-Dovekie (2.2σ)
+and 0.012 for DES-SN5YR (2.3σ). With timescape and uncorrected redshifts as the assumed
+model, these are 0.023, 0.009 and 0.009.
+
+The samples are not independent: DES-SN5YR and DES-Dovekie are two analyses of the same
+supernovae, Unite and DES-Dovekie have 1555 supernovae in common (Unite paper, Section
+9.2.1), and 1545 of Unite's 2197 supernovae above z = 0.1 are from DES.
+
+**The nearby supernovae against the distant ones.** Giving the supernovae below z = 0.1
+their own free magnitude offset changes the fits as follows (`results/checks.txt`). The
+offset is data minus model for those supernovae, relative to the distant ones: positive
+means they are fainter than the model predicts.
+
+| Sample, cut (corrected redshifts) | Flat ΛCDM: χ² drop | Offset (mag) | Timescape: χ² drop | Offset (mag) |
+|---|---|---|---|---|
+| Unite, none | 9.80 | +0.0327 | 0.05 | −0.0021 |
+| Unite, z > 0.033 | 14.90 | +0.0462 | 1.74 | +0.0147 |
+| DES-Dovekie, none | 4.53 | +0.0345 | 0.11 | −0.0047 |
+| DES-Dovekie, z > 0.033 | 5.58 | +0.0402 | 0.03 | +0.0027 |
+| DES-SN5YR, none | 5.08 | +0.0377 | 0.00 | −0.0003 |
+| DES-SN5YR, z > 0.033 | 4.61 | +0.0372 | 0.00 | +0.0003 |
+
+For one extra parameter in nested fits, Wilks' theorem turns Unite's χ² drops of 9.80 and
+14.90 into p = 0.0017 and 0.0001 (3.1σ and 3.9σ, two-sided).
+
+The published covariances already allow for such an offset. At fixed cosmology they give it
+a 1σ uncertainty of 0.0083–0.0103 mag for Unite and 0.0117–0.0131 mag for the DES releases
+(all supernovae, and above z = 0.033). The part from systematics alone, expressed as the
+width of an equivalent common offset, is 0.0057–0.0062 mag for Unite and 0.0077–0.0086 mag
+for the DES releases. Unite releases only its total covariance, so its statistical part is
+approximate (see `data.py`).
+
+The `checks` command also widens that allowance, letting the z < 0.1 supernovae shift
+together by an extra amount drawn from a Gaussian of width σ. With σ free, the nearby
+supernovae no longer pin the low-to-high-redshift alignment, so that column is close to the
+z > 0.1 comparison (Unite above z = 0.1: +6.91 corrected, +6.45 uncorrected):
 
 | Unite | σ = 0 | 0.01 mag | 0.02 mag | free |
 |---|---|---|---|---|
@@ -80,47 +149,60 @@ left free, flat ΛCDM is preferred in every case (`results/checks.txt`):
 | uncorrected, all | −13.42 | −4.75 | +1.02 | +5.11 |
 | uncorrected, z > 0.033 | −13.13 | −6.35 | −0.77 | +3.86 |
 
-Offsets of this size occur between analyses of the same supernovae. The Unite paper
-(Section 9.2) reports a low- versus high-redshift distance offset of −0.0031 mag between
-Unite and DES-Dovekie and −0.0199 mag between Unite and Pantheon++, and notes that
-Vincenzi et al. (2025) found that different host-galaxy mass measurements could lead to
-0.01 mag shifts between the low- and high-redshift distance moduli.
+**Offsets between analyses.** The Unite paper (Section 9.2) defines
+Δμ_offset = ⟨μ_HD − μ_Unite⟩_high-z − ⟨μ_HD − μ_Unite⟩_low-z over the supernovae Unite
+shares with another Hubble diagram, split at z = 0.1. It reports −0.0031 mag against
+DES-Dovekie and −0.0199 mag against Pantheon+. For Pantheon+ the offset becomes −0.0077 mag
+when Unite uses the Pantheon+ host-galaxy masses, and 0.0002 mag when it also reverts to the
+original BS21 dust parameters; host-mass uncertainties and the BS21 dust parameters are
+both among the systematics in Unite's covariance (Table 4). A negative Δμ_offset means the
+other analysis puts its nearby supernovae fainter, relative to its distant ones, than Unite
+does. The positive flat-ΛCDM offsets above mean that flat ΛCDM would fit Unite better if
+Unite's nearby supernovae were brighter, relative to the distant ones.
 
-**The difference between the two redshift choices is a shared shift, not galaxy-to-galaxy
-scatter.** Dropping the peculiar-velocity corrections moves the supernovae between
-z ≈ 0.01 and 0.075 by about 0.02 mag on average, and has a negligible effect above
-z = 0.1. Moving the corrected data by only that bin-averaged shift reproduces the
-uncorrected result (Δχ², all supernovae: DES-SN5YR −4.5 against −3.8, DES-Dovekie −3.4
-against −3.0, Unite −14.7 against −13.4).
+**Dropping the peculiar-velocity corrections** moves the supernovae between z ≈ 0.01 and
+0.075 by about 0.02 mag on average, and has a negligible effect above z = 0.1. Moving
+the corrected data by only that bin-averaged shift reproduces the uncorrected result
+(Δχ², all supernovae: DES-SN5YR −4.5 against −3.8, DES-Dovekie −3.4 against −3.0, Unite
+−14.7 against −13.4). The simulations give a change of similar size whichever model is
+true. For all Unite supernovae, Δχ² changes by −11.27 from corrected to uncorrected
+redshifts; the simulations give −12.75 ± 1.00 if flat ΛCDM is true, −9.99 ± 1.06 if
+timescape is true, and −10.83 ± 1.06 if timescape with uncorrected redshifts is true. For
+DES-Dovekie the change is −4.92 (simulations −5.10, −4.15 and −4.41, each ± 0.50), and for
+DES-SN5YR −4.13 (−4.30, −3.45 and −3.71, each ± 0.48).
 
 **Where to cut is contested.** DES quotes the statistical homogeneity scale as
 "z ∼ 0.021 − 0.040" and adopts z_min = 0.033, following Dam et al. (2017). Seifert et al.
 give a similar range (about 0.023–0.04), but argue that because timescape's uniform
 quasilocal Hubble expansion condition "holds down to scales ∼4–15 Mpc", the evidence for
 timescape should increase at lower cuts "if the model accurately captures the average
-cosmic expansion deep in the nonlinear regime".
+cosmic expansion deep in the nonlinear regime". For Unite with corrected redshifts, Δχ² is
+−7.83 above z = 0.033, −1.32 above 0.0233, −2.45 above 0.01 and −2.15 with no cut; with
+uncorrected redshifts it is −13.13, −10.79, −11.96 and −13.42.
 
-**The Unite preference is steady across the homogeneity range.** A finer scan
-(`results/zmin_scan.txt`) gives, for Unite with corrected redshifts, Δχ² between −3.8 and
-−7.8 for z_min from 0.025 to 0.05, falling to −1.3 at 0.06. DES-Dovekie over the same
-range goes from +0.4 to +4.5, then +6.3 at 0.06.
+**Across the homogeneity range.** For Unite with corrected redshifts, Δχ² is negative for
+every cut from 0.01 to 0.06, between −1.31 (above 0.06) and −7.83 (above 0.033), then +2.74
+above 0.075 and +6.91 above 0.1 (`results/zmin_scan.txt`, `results/calibration.txt`).
+DES-Dovekie lies between +0.38 and +4.53 for cuts from 0.025 to 0.05, then +6.30 above 0.06.
 
 **The void fraction the supernovae need differs by sample.** Supernova-only fits give
-f_v0 = 0.791 for DES-SN5YR in Camilleri et al. 2024, 0.737 ± 0.029 for Pantheon+ in
-Seifert et al., 0.78–0.85 for the DES releases here, and 0.87–0.93 for Unite here, a
-dressed matter density of 0.10–0.18. Combining DES-SN5YR with BAO, Camilleri et al. 2024
-found f_v0 = 0.665 and "a strong tension between the DES-SN5YR with BAO-θ∗⊥ datasets when
-fitting the Timescape model"; Seifert et al. quote 0.695 (+0.041/−0.051) from the Planck
-CMB (Duley et al. 2013).
+f_v0 = 0.791 for DES-SN5YR in Camilleri et al. 2024, 0.737 ± 0.029 for Pantheon+ with cuts
+z_min ≥ 0.055 in Seifert et al., 0.78–0.85 for the DES releases here, and 0.87–0.93 for Unite
+here, a dressed matter density of 0.10–0.18. Seifert et al. quote 0.695 (+0.041/−0.051) from
+the Planck CMB (Duley et al. 2013). Combining the uncertainties in quadrature, the Unite
+values are 3.3–4.2σ above that, DES-Dovekie's 2.2–2.9σ and DES-SN5YR's 1.7–2.2σ.
+Combining DES-SN5YR with BAO, Camilleri et al. 2024 found f_v0 = 0.665 and "a strong tension
+between the DES-SN5YR with BAO-θ∗⊥ datasets when fitting the Timescape model".
 
-**Other analyses reach different conclusions above z = 0.075.** Seifert et al. find
-timescape preferred over ΛCDM "with ln B > 1" for z > 0.075 on Pantheon+, using their own
-standardization without peculiar-velocity or cosmology-dependent bias corrections. This
-analysis of the bias-corrected DES and Unite distances finds flat ΛCDM preferred there.
-Lane et al. (Appendix C) applied the FLRW peculiar-velocity corrections to both models:
-with their original method the full-sample evidence moved to favour ΛCDM "at a moderate
-level", while with the method of Seifert et al. it gave "no significant preference for
-either model". They describe these corrections as "artificial in the case of timescape".
+**Other analyses.** Seifert et al. find timescape preferred over ΛCDM "with ln B > 1" for
+z > 0.075 on Pantheon+, using their own standardization without peculiar-velocity or
+cosmology-dependent bias corrections. The comparable number here is the Bayes factor
+column: above z = 0.075 it is +0.10 (corrected) and +0.60 (uncorrected) for Unite and
+−1.3 to −2.0 for the DES releases; above z = 0.1 it is −1.8 to −2.5 in every sample. Lane
+et al. (Appendix C) applied the FLRW peculiar-velocity corrections to both models: with
+their original method the full-sample evidence moved to favour ΛCDM "at a moderate level",
+while with the method of Seifert et al. it gave "no significant preference for either
+model". They describe these corrections as "artificial in the case of timescape".
 
 **The Bayes factor column** assumes the same uniform prior on the matter density for both
 models. It runs higher than −Δχ²/2 mainly because timescape's fit range in that density
@@ -129,7 +211,9 @@ is several times wider (Unite, corrected, all supernovae: 0.025–0.152 against
 
 ## Validation
 
-Flat ΛCDM, supernovae only:
+Flat ΛCDM, supernovae only. Where the papers say so (Camilleri et al. 2024 results table,
+Unite Table 8), the published values are posterior medians; this code reports posterior
+means.
 
 | Sample | This code (posterior mean, χ²) | Published |
 |---|---|---|
@@ -142,25 +226,34 @@ Flat ΛCDM, supernovae only:
 DES's 2024 timescape setup (zCMB, z > 0.033, 1761 supernovae; DES removed 68): this
 code gives flat ΛCDM Ωm = 0.363 and timescape f_v0 = 0.786, against DES's
 0.362 (+0.019/−0.018) and 0.791 (+0.039/−0.034). This code's Δχ² is −2.6; DES's Table 6
-gives χ² = 1612 for timescape against 1616 for flat ΛCDM, and ½ΔAIC = −1.7. DES re-ran its
-whole pipeline with the cut; this code only takes a subset of the released distances.
+gives χ² = 1612 for timescape against 1616 for flat ΛCDM, and ½ΔAIC = −1.7, which for two
+one-parameter models is Δχ² = −3.4. DES re-ran its whole pipeline with the cut; this code
+only takes a subset of the released distances.
 
 ## Caveats
 
 - The released distances include selection-bias corrections from survey simulations
-  that assume a ΛCDM reference cosmology. Camilleri et al. 2024 found that "using a
-  reference cosmology even 10σ away from the true cosmology has less than a 1σ shift in
-  the results" for the models they tested, and showed "a region of expansion histories
-  where we are confident in our bias corrections". Whether timescape's expansion history
-  falls inside that region is not checked here, so the effect on this comparison is not
-  quantified.
+  that assume a ΛCDM reference cosmology. Camilleri et al. 2024 (Section 4.1) write that
+  "we can be confident in our bias corrections if the expansion history of a non-standard
+  cosmological model falls within the region bounded by the blue and brown dashed lines in
+  Fig. 4e": reference cosmologies with w = −1.05, and with (Ωm, w) = (0.35, −0.8), relative
+  to flat ΛCDM with Ωm = 0.315. `scripts/bias_correction_band.py` compares the fitted
+  timescape curves with that band (`results/bias_correction_band.txt`). The fits to the DES
+  releases (f_v0 = 0.78–0.85) stay inside it, running along its lower edge (within 0.0001
+  mag) below z = 0.02. The Unite fits (f_v0 = 0.87–0.93) rise above its upper edge from
+  z ≈ 1.2 (f_v0 = 0.872) or z ≈ 1.0 (f_v0 = 0.934) on, by up to 0.03 mag at z = 1.2. Unite
+  has 23 supernovae above z = 1, 4 of them beyond the figure's range (z > 1.2, up to 1.55),
+  and the tests behind the band used DES-SN5YR simulations, not Unite's.
 - Redshift cuts take a subset of the released distances instead of re-running those
   bias corrections. Unite's likelihood notes that "for cosmology-grade results, BBC should
   be re-run with the desired redshift cut applied", and DES re-ran its pipeline for its
   2024 timescape test.
-- The `cmb` rows use distances and covariances built for corrected redshifts. The
-  covariance has no term for the shared shift that dropping the corrections introduces,
-  so that shift counts fully as signal.
+- The `cmb` rows use distances and covariances built for corrected redshifts. The Unite and
+  DES-Dovekie covariances include peculiar-velocity systematics (2M++ integrated along the
+  line of sight, or the 2MRS velocity map instead; Unite Table 4, DES-Dovekie Section 7.6),
+  but no term sized for dropping the corrections altogether, so the shared shift counts
+  fully as signal. The simulations for those rows use the same covariance.
+- The simulation calibration takes each published covariance as complete and Gaussian.
 - Unite's distances include a weak-lensing correction; Unite is "the first major
   supernova cosmology analysis to implement the lensing correction as default".
 - Supernovae only: no BAO or CMB.
@@ -168,15 +261,19 @@ whole pipeline with the cut; this code only takes a subset of the released dista
 ## Sources
 
 - Camilleri et al. 2024, MNRAS, arXiv:2406.05048 (DES 2024 timescape test): Section 7.8
-  (Eqs. 44–50, z_min = 0.033, the redshift choice, the homogeneity scale), the results table
-  (f_v0, Ωm, the BAO fit), Table 6 (χ², ½ΔAIC), Section 8 (tension with BAO), Section 4
-  (reference-cosmology tests).
+  (Eqs. 44–49, z_min = 0.033, the redshift choice, the homogeneity scale), the results table
+  (f_v0, Ωm, the BAO fit; medians), Table 6 (χ², ½ΔAIC), Section 8 (tension with BAO),
+  Section 4 and Fig. 4e (reference-cosmology tests and the band).
 - DES Collaboration 2024, arXiv:2401.02929, abstract (DES-SN5YR sample and Ωm).
-- Popovic et al. 2026, MNRAS, arXiv:2511.07517: abstract (changes and Ωm), results table (χ²).
-- Camilleri et al. 2026, arXiv:2609.05053 (Unite): abstract (sample and Ωm), results table
-  (χ²), appendix table (z > 0.01), Section 9.1 (z > 0.1), Section 9.2 (offsets),
-  Section 7.1 (delensing); `3_DATA_AND_LIKELIHOOD/SN-Unite_likelihood.py` (re-running BBC).
-- Seifert et al. 2025, MNRAS Letters 537, L55, arXiv:2412.15143: f_v0 values, the z > 0.075
-  result, the homogeneity range, the small-scale argument and the omitted corrections.
+- Popovic et al. 2026, MNRAS, arXiv:2511.07517: abstract (changes and Ωm), results table
+  (χ²), Section 7.6 (peculiar-velocity systematics).
+- Camilleri et al. 2026, arXiv:2609.05053 (Unite): abstract (sample and Ωm), Table 8 (χ²,
+  medians), appendix table (z > 0.01), Section 9.1 (z > 0.1), Section 9.2 (the offset
+  definition; 9.2.1 and 9.2.2 for DES-Dovekie and Pantheon+), Table 4 (sources of
+  uncertainty), Section 7.1 (delensing); `3_DATA_AND_LIKELIHOOD/SN-Unite_likelihood.py`
+  (re-running BBC); the data README (survey IDs).
+- Seifert et al. 2025, MNRAS Letters 537, L55, arXiv:2412.15143: f_v0 values (0.737 ± 0.029
+  for z_min ≥ 0.055), the z > 0.075 result, the homogeneity range, the small-scale argument
+  and the omitted corrections.
 - Lane et al., arXiv:2311.01438 (cited as Lane et al. 2025 by Seifert et al.): Appendix C
   and Fig. C15.

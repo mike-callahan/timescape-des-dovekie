@@ -2,7 +2,7 @@
 
 The DES releases come from https://github.com/des-science/DES-SN5YR:
 
-* DES-Dovekie (Popovic et al. 2025, arXiv:2511.07517): ``DES-Dovekie_HD.csv`` and
+* DES-Dovekie (Popovic et al. 2026, arXiv:2511.07517): ``DES-Dovekie_HD.csv`` and
   ``DES-Dovekie_Metadata.csv`` in SNANA format, plus ``STAT+SYS.npz``, which stores
   the *inverse* of the total covariance as its upper triangle.
 * DES-SN5YR as released in 2024: ``DES-SN5YR_HD.csv`` plus ``STAT+SYS.txt.gz``,
@@ -37,6 +37,7 @@ class HubbleDiagram:
     z_hel: NDArray  # heliocentric
     mu: NDArray  # bias-corrected distance modulus (H0 = 70 convention)
     cov: NDArray  # total statistical + systematic covariance of mu
+    mu_err_stat: NDArray  # statistical-only error of mu (see each loader)
 
     def __len__(self) -> int:
         return len(self.mu)
@@ -55,6 +56,7 @@ class HubbleDiagram:
             z_hel=self.z_hel[idx],
             mu=self.mu[idx],
             cov=self.cov[np.ix_(idx, idx)],
+            mu_err_stat=self.mu_err_stat[idx],
         )
 
 
@@ -94,7 +96,11 @@ def _read_square_text_matrix(path: Path) -> NDArray:
 
 
 def load_dovekie(root: Path) -> HubbleDiagram:
-    """Load the DES-Dovekie release from a checkout of the DES-SN5YR repository."""
+    """Load the DES-Dovekie release from a checkout of the DES-SN5YR repository.
+
+    ``MUERR`` is the statistical error: its square equals the diagonal of the
+    release's ``STATONLY.npz`` covariance, which has no off-diagonal terms.
+    """
     folder = root / DISTANCES_DIR
     hd = _read_snana_table(folder / "DES-Dovekie_HD.csv")
     meta = _read_snana_table(folder / "DES-Dovekie_Metadata.csv")
@@ -121,11 +127,18 @@ def load_dovekie(root: Path) -> HubbleDiagram:
         z_hel=merged["zHEL"].to_numpy(dtype=float),
         mu=merged["MU"].to_numpy(dtype=float),
         cov=cov,
+        mu_err_stat=merged["MUERR"].to_numpy(dtype=float),
     )
 
 
 def load_unite(root: Path) -> HubbleDiagram:
-    """Load the nominal (unanchored) Unite Hubble diagram from a Unite checkout."""
+    """Load the nominal (unanchored) Unite Hubble diagram from a Unite checkout.
+
+    Unite releases only the total covariance, so ``MUERR`` stands in for the
+    statistical error. Below z = 0.1 its square is always smaller than the total
+    covariance's diagonal; above z = 0.1 it can exceed it by about 1%, so
+    statistical-only results for Unite are approximate.
+    """
     folder = root / UNITE_DIR
     hd = _read_snana_table(folder / "Unite_COSMO_HD.txt")
     cov = np.linalg.inv(_read_upper_triangle_npz(folder / "Unite_COSMO_covtot_inv_000.npz"))
@@ -138,6 +151,7 @@ def load_unite(root: Path) -> HubbleDiagram:
         z_hel=hd["zHEL"].to_numpy(dtype=float),
         mu=hd["MU"].to_numpy(dtype=float),
         cov=cov,
+        mu_err_stat=hd["MUERR"].to_numpy(dtype=float),
     )
 
 
@@ -169,11 +183,13 @@ def load_sn5yr_2024(root: Path) -> HubbleDiagram:
     cov_sys = _read_square_text_matrix(folder / "STAT+SYS.txt.gz")
     if cov_sys.shape != (len(hd), len(hd)):
         raise ValueError(f"covariance {cov_sys.shape} does not match {len(hd)} supernovae")
+    mu_err_stat = hd["MUERR_FINAL"].to_numpy(dtype=float)
     return HubbleDiagram(
         name="DES-SN5YR (2024)",
         z_hd=hd["zHD"].to_numpy(dtype=float),
         z_cmb=hd["zCMB"].to_numpy(dtype=float),
         z_hel=hd["zHEL"].to_numpy(dtype=float),
         mu=hd["MU"].to_numpy(dtype=float),
-        cov=cov_sys + np.diag(hd["MUERR_FINAL"].to_numpy(dtype=float) ** 2),
+        cov=cov_sys + np.diag(mu_err_stat**2),
+        mu_err_stat=mu_err_stat,
     )

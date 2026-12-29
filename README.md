@@ -28,6 +28,9 @@ uv run python -I -m timescape_fit checks --sn5yr-2024 data/des-sn5yr-e3493cb3 \
 uv run python -I -m timescape_fit calibrate --sn5yr-2024 data/des-sn5yr-e3493cb3 \
     --dovekie data/des-dovekie-c9a4fcaf --unite data/unite-432f1dfd
 uv run python -I scripts/bias_correction_band.py
+uv run python -I -m timescape_fit models --sn5yr-2024 data/des-sn5yr-e3493cb3 --zmin 0 --frames hd
+OMP_NUM_THREADS=1 uv run python -I -m timescape_fit models --unite data/unite-432f1dfd --workers 22 \
+    --zmin 0 0.01 0.021 0.0233 0.025 0.028 0.03 0.033 0.036 0.04 0.045 0.05 0.06 0.075 0.1
 uv run python -I -m timescape_fit chain <chain files>   # Omega_m from the published chains
 ```
 
@@ -39,8 +42,9 @@ redistributed here.
 Results, in the order of the commands above: `results/quick_fit.txt` (DES releases),
 `results/unite_fit.txt` (Unite), `results/zmin_scan.txt` (a fine scan of the redshift
 cut), `results/checks.txt` (how much the comparison rests on the nearby supernovae),
-`results/calibration.txt` (the range of Δχ² under each model) and
-`results/bias_correction_band.txt` (see Caveats). The header lines at the top of each
+`results/calibration.txt` (the range of Δχ² under each model),
+`results/bias_correction_band.txt` (see Caveats) and `results/other_models.txt` (the other
+models of Camilleri et al. 2024). The header lines at the top of each
 file were added by hand.
 
 This is an outside check by a non-cosmologist, written with help from Claude (an AI
@@ -70,6 +74,12 @@ Corrections are welcome.
   to all supernovae. It refits both models to every simulated dataset on every cut used in
   these results (15 cuts, each with both redshift choices). This parametric bootstrap takes
   the published covariance as complete and Gaussian.
+- `models` fits the 18 other models of Camilleri et al. 2024 (Section 7) with the same
+  likelihood: each model's expansion rate from the paper, curvature where the model has it,
+  and a bounded Nelder–Mead fit of all its parameters. Every model that contains flat ΛCDM
+  starts from flat ΛCDM's best fit, so none can end worse than flat ΛCDM. These models have
+  up to three parameters, so the results file also gives ΔAIC (2 per extra parameter) and
+  ΔBIC (ln N, about 8 for Unite, per extra parameter).
 
 ## How to read the results
 
@@ -209,6 +219,47 @@ models. It runs higher than −Δχ²/2 mainly because timescape's fit range in 
 is several times wider (Unite, corrected, all supernovae: 0.025–0.152 against
 0.299–0.322), so it depends on that prior. Δχ² is the prior-free comparison.
 
+**Other models from Camilleri et al. 2024** (`results/other_models.txt`). Δχ² is each
+model minus flat ΛCDM on Unite with corrected redshifts; negative favours the model; k is
+the number of cosmological parameters. * marks a best fit on one of this repository's
+parameter bounds (the paper does not give its prior ranges).
+
+| Model | k | none | z > 0.033 | z > 0.1 |
+|---|---|---|---|---|
+| Timescape | 1 | −2.1 | −7.8 | +6.9 |
+| ΛCDM (curved) | 2 | −5.5 | −7.9 | 0.0 |
+| Flat wCDM | 2 | −5.5 | −8.3 | 0.0 |
+| Flat w0waCDM | 3 | −5.5 | −11.3 | −0.1 |
+| wCDM (curved) | 3 | −5.5 | −8.3 | −0.2 |
+| Flat w0wzCDM | 3 | −5.5 | −10.7 | 0.0 |
+| Cosmography, 3rd order | 2 | −4.8 | −8.7 | +1.4 |
+| Cosmography, 4th order | 3 | −5.9 | −8.8 | −0.9 |
+| Thawing scalar field | 3 | −5.4* | −9.0* | 0.0* |
+| SCG | 2 | −5.6 | −8.0 | −0.3 |
+| FGCG | 2 | −5.5 | −8.2 | 0.0 |
+| GCG | 3 | −6.3* | −9.1* | −0.8* |
+| NGCG | 3 | −5.5 | −8.6 | −0.1* |
+| MPC | 3 | −5.5 | −8.6 | −0.1* |
+| IDE1 | 3 | −5.5 | −8.3 | 0.0 |
+| IDE2 | 3 | −5.5 | −8.5 | −0.2 |
+| IDE3 | 3 | −5.5 | −8.6 | −0.1* |
+| DGP | 2 | −5.5 | −7.9 | 0.0 |
+| GAL | 2 | −5.5 | −7.6 | −0.2 |
+
+- With no cut, every model with more than one parameter gains 4.8 to 6.3 over flat ΛCDM,
+  and none of the three-parameter models goes beyond −6.3. Unite's own Table 8 gives the
+  same −5.5 for flat wCDM and flat w0waCDM.
+- At z > 0.075 and z > 0.1, every model is within 1.5 of flat ΛCDM, while timescape is
+  worse by 2.7 and 6.9.
+- Timescape has one parameter, so its ΔAIC and ΔBIC equal its Δχ². With no cut, AIC puts
+  the two-parameter models (−2.8 to −3.6) ahead of timescape (−2.1) and BIC puts timescape
+  first. At z > 0.033, timescape is first by both, just ahead of flat w0waCDM by AIC (−7.8
+  against −7.3).
+- With uncorrected redshifts and no cut, every model gains 12.8 to 15.3 over flat ΛCDM
+  (timescape 13.4; see the results file).
+- Only timescape and flat ΛCDM are calibrated with simulations, and only timescape's fits
+  are checked against the bias-correction band.
+
 ## Validation
 
 Flat ΛCDM, supernovae only. Where the papers say so (Camilleri et al. 2024 results table,
@@ -229,6 +280,18 @@ code gives flat ΛCDM Ωm = 0.363 and timescape f_v0 = 0.786, against DES's
 gives χ² = 1612 for timescape against 1616 for flat ΛCDM, and ½ΔAIC = −1.7, which for two
 one-parameter models is Δχ² = −3.4. DES re-ran its whole pipeline with the cut; this code
 only takes a subset of the released distances.
+
+The other models of Camilleri et al. 2024, refitted to DES-SN5YR (corrected redshifts, all
+supernovae; `results/other_models.txt`): 11 of the 17 models in its Table 6 come within
+0.35 of its ½ΔAIC, that is within 0.7 in χ² (the thawing model's α ends on the edge of the
+range the paper gives for it). The other 6 end on one of this repository's parameter
+bounds; wCDM, GCG and MPC still come within 0.5 in ½ΔAIC, while NGCG, IDE2 and
+IDE3 fit better than the paper by 2.2, 6.1 and 1.4 in χ², so they depend on prior ranges
+the paper does not state. Flat wCDM, not in Table 6, gives Ωm = 0.267 and w = −0.801
+against the DES-SN5YR key paper's 0.264 and −0.80 (as quoted in Table 5). On Unite, Table 8 of the
+Unite paper gives Δχ² = −5.5 for flat wCDM and flat w0waCDM (this code: −5.5 for both). For
+curved ΛCDM it gives Ωm = 0.212 and ΩK = 0.26 with χ² = 2787, and Δχ² = −4.6; this code
+finds Ωm = 0.213 and Ωk = 0.25 with χ² = 2787.2, which is Δχ² = −5.5 from 2792.7.
 
 ## Caveats
 
@@ -256,6 +319,13 @@ only takes a subset of the released distances.
 - The simulation calibration takes each published covariance as complete and Gaussian.
 - Unite's distances include a weak-lensing correction; Unite is "the first major
   supernova cosmology analysis to implement the lensing correction as default".
+- The other models are implemented from the equations in Camilleri et al. 2024, Section 7:
+  its code repository (github.com/RyanCamo/DESSN_extensions) is no longer public. The
+  cosmography models use the Taylor series of the luminosity distance, not the E(z) series
+  the paper prints: on DES-SN5YR the E(z) series reaches only Δχ² = −1.58 at third order,
+  while the luminosity-distance series gives the paper's values (q0 = −0.358, j0 = 0.14,
+  Δχ² = −3.92, against −0.362, 0.16 and about −3.8). The paper does not give its prior
+  ranges, so the bounds are this repository's choice.
 - Supernovae only: no BAO or CMB.
 
 ## Sources
@@ -263,12 +333,14 @@ only takes a subset of the released distances.
 - Camilleri et al. 2024, MNRAS, arXiv:2406.05048 (DES 2024 timescape test): Section 7.8
   (Eqs. 44–49, z_min = 0.033, the redshift choice, the homogeneity scale), the results table
   (f_v0, Ωm, the BAO fit; medians), Table 6 (χ², ½ΔAIC), Section 8 (tension with BAO),
-  Section 4 and Fig. 4e (reference-cosmology tests and the band).
+  Section 4 and Fig. 4e (reference-cosmology tests and the band), Section 7.1–7.7 (the
+  other models' expansion rates), Table 5 (their medians) and Table 6 (their ½ΔAIC); the
+  Data Availability section (the code repository).
 - DES Collaboration 2024, arXiv:2401.02929, abstract (DES-SN5YR sample and Ωm).
 - Popovic et al. 2026, MNRAS, arXiv:2511.07517: abstract (changes and Ωm), results table
   (χ²), Section 7.6 (peculiar-velocity systematics).
 - Camilleri et al. 2026, arXiv:2609.05053 (Unite): abstract (sample and Ωm), Table 8 (χ²,
-  medians), appendix table (z > 0.01), Section 9.1 (z > 0.1), Section 9.2 (the offset
+  medians; Δχ² for curved ΛCDM, flat wCDM and flat w0waCDM), appendix table (z > 0.01), Section 9.1 (z > 0.1), Section 9.2 (the offset
   definition; 9.2.1 and 9.2.2 for DES-Dovekie and Pantheon+), Table 4 (sources of
   uncertainty), Section 7.1 (delensing); `3_DATA_AND_LIKELIHOOD/SN-Unite_likelihood.py`
   (re-running BBC); the data README (survey IDs).

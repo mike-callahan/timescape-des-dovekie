@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import math
+from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +31,7 @@ from .data import (
     load_unite,
 )
 from .fit import FitResult, Likelihood, fit_model
+from .other_models import PAPER_HALF_DELTA_AIC, ModelFit, fit_all_models
 
 FRAMES = {"hd": "zHD (peculiar-velocity corrected)", "cmb": "zCMB (no peculiar-velocity correction)"}
 CHECK_ZMINS = (0.0, 0.033)
@@ -80,6 +85,23 @@ def _build_parser() -> argparse.ArgumentParser:
         help="simulated datasets per assumed true model (default: %(default)s)",
     )
     calib.add_argument("--seed", type=int, default=20261218, help="random seed (default: %(default)s)")
+
+    models = sub.add_parser(
+        "models", help="fit the other models of Camilleri et al. 2024 and compare them with flat LCDM"
+    )
+    _add_dataset_arguments(models)
+    models.add_argument(
+        "--zmin", type=float, nargs="+", default=[0.0, 0.033, 0.075, 0.1],
+        help="minimum redshift cuts to run (default: %(default)s)",
+    )
+    models.add_argument(
+        "--frames", nargs="+", choices=sorted(FRAMES), default=["hd", "cmb"],
+        help="redshift used in the cosmological model (default: %(default)s)",
+    )
+    models.add_argument(
+        "--workers", type=int, default=1,
+        help="processes, one per cut and frame; with more than 1, set OMP_NUM_THREADS=1 (default: %(default)s)",
+    )
 
     chain = sub.add_parser("chain", help="summarize Omega_m from DES or Unite cosmosis chain files")
     chain.add_argument("files", type=Path, nargs="+")
@@ -159,6 +181,56 @@ def _checks_tables(hd: HubbleDiagram) -> None:
         print(f"{zmin:>6g}  {full:7.4f} {stat:7.4f} {np.sqrt(max(full**2 - stat**2, 0.0)):7.4f}")
 
 
+def _model_metric_table(rows: dict[tuple[str, float], list[ModelFit]], frame: str, zmins: list[float],
+                        title: str, metric: Callable[[ModelFit, ModelFit], float]) -> None:
+    """One row per model, one column per cut: metric(fit, flat LCDM fit, N) with * where a fit is on a bound."""
+    print(f"\n{title}, {FRAMES[frame]}:")
+    names = [f.model for f in rows[(frame, zmins[0])] if f.model != "Flat-LCDM"]
+    print(f"{'model':16} {'k':>2} " + "".join(f"{format(z, 'g'):>8}" for z in zmins))
+    print(f"{'(N supernovae)':19} " + "".join(f"{rows[(frame, z)][0].n_used:>8}" for z in zmins))
+    for name in names:
+        cells = []
+        for z in zmins:
+            fits = {f.model: f for f in rows[(frame, z)]}
+            fit = fits[name]
+            cells.append(f"{metric(fit, fits['Flat-LCDM']):>+7.1f}{'*' if fit.at_bound else ' '}")
+        print(f"{name:16} {fits[name].k:>2} " + "".join(cells))
+
+
+def _models_tables(hd: HubbleDiagram, frames: list[str], zmins: list[float], workers: int,
+                   compare_with_paper: bool) -> None:
+    print(f"\n## {hd.name}: {len(hd)} supernovae")
+    print("Everything relative to flat LCDM on the same supernovae; negative favours the model.")
+    print("k = cosmological parameters; AIC adds 2 per parameter, BIC ln(N) per parameter.")
+    print("* = the best fit lies on one of this repository's parameter bounds (the paper's priors are not published).")
+    tasks = [(frame, zmin) for frame in frames for zmin in zmins]
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        results = pool.map(fit_all_models, repeat(hd), *zip(*tasks))
+        rows = dict(zip(tasks, results))
+
+    if compare_with_paper and ("hd", 0.0) in rows:
+        fits = {f.model: f for f in rows[("hd", 0.0)]}
+        print("\nCheck against Camilleri et al. 2024, Table 6 (DES-SN5YR alone; zHD, no cut): 1/2 Delta AIC")
+        print(f"{'model':16} {'here':>7} {'paper':>7} {'diff':>7}")
+        for name, paper in PAPER_HALF_DELTA_AIC.items():
+            fit, base = fits[name], fits["Flat-LCDM"]
+            half = 0.5 * (fit.chi2 - base.chi2 + 2 * (fit.k - base.k))
+            print(f"{name:16} {half:>+7.2f} {paper:>+7.1f} {half - paper:>+7.2f}{'  *' if fit.at_bound else ''}")
+
+    for frame in frames:
+        _model_metric_table(rows, frame, zmins, "Delta chi^2", lambda f, b: f.chi2 - b.chi2)
+        _model_metric_table(rows, frame, zmins, "Delta AIC", lambda f, b: f.chi2 - b.chi2 + 2 * (f.k - b.k))
+        _model_metric_table(
+            rows, frame, zmins, "Delta BIC", lambda f, b: f.chi2 - b.chi2 + (f.k - b.k) * math.log(f.n_used)
+        )
+        for zmin in (min(zmins), max(zmins)):
+            print(f"\nBest fits, {FRAMES[frame]}, z > {zmin:g}:")
+            for fit in rows[(frame, zmin)]:
+                params = ", ".join(f"{k} {v:.3g}" for k, v in fit.params.items())
+                bound = f"  [on bound: {', '.join(fit.at_bound)}]" if fit.at_bound else ""
+                print(f"  {fit.model:16} {params}{bound}")
+
+
 def _sigma(p: float) -> str:
     """One-sided Gaussian equivalent of a p-value."""
     return f"{stats.norm.isf(p):.1f} sigma" if p > 0 else "beyond every simulation"
@@ -233,7 +305,9 @@ def main(argv: list[str] | None = None) -> int:
     if not datasets:
         parser.error("give at least one of --sn5yr-2024, --dovekie or --unite")
     for hd in datasets:
-        if args.command == "checks":
+        if args.command == "models":
+            _models_tables(hd, args.frames, args.zmin, args.workers, compare_with_paper=hd.name == "DES-SN5YR (2024)")
+        elif args.command == "checks":
             _checks_tables(hd)
         elif args.command == "calibrate":
             _calibration_tables(hd, args.zmin, args.datasets, args.seed)
